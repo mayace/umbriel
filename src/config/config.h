@@ -1091,6 +1091,14 @@ namespace umbriel {
         bool operator==(const WindowsResize&) const = default;
       } windowsResize;
 
+      struct Deck {
+        bool enabled = true;
+        std::string style = "instant";
+        int durationMs = 180;
+        AnimationCurve curve{.easing = Easing::EaseOutCubic};
+        bool operator==(const Deck&) const = default;
+      } deck;
+
       struct Workspaces {
         std::string style = "slide";
         std::string effect;
@@ -1259,6 +1267,22 @@ namespace umbriel {
         bool workspaceStrip = true;
         bool operator==(const Spread&) const = default;
       } spread;
+      struct Deck {
+        enum class Position { Center, Top, Bottom, Left, Right };
+        enum class Caption { Inside, Above, Below };
+        int previewWidth = 264;
+        int gap = 16;
+        int cornerRadius = 14;
+        double backgroundOpacity = 0.94;
+        Position position = Position::Center;
+        std::optional<int> maxColumns;
+        // Omitted flags inherit overview.titles independently.
+        std::optional<bool> showIcons;
+        std::optional<bool> showTitles;
+        int iconSize = 16;
+        Caption captionPosition = Caption::Inside;
+        bool operator==(const Deck&) const = default;
+      } deck;
       bool operator==(const Overview&) const = default;
     } overview;
 

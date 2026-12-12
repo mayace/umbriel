@@ -14,7 +14,8 @@ namespace umbriel {
   // Only filesystem icons are shared. A client-supplied buffer belongs to its individual window.
   class DeckIcons {
   public:
-    DeckIcons();
+    explicit DeckIcons(int iconSize);
+    bool themeChanged() const;
     ~DeckIcons();
     DeckIcons(const DeckIcons&) = delete;
     DeckIcons& operator=(const DeckIcons&) = delete;
@@ -27,6 +28,8 @@ namespace umbriel {
     cairo_surface_t* resolve(std::string_view iconName, std::string_view appId) const;
     void clear();
 
+    const int m_pixels;
+    const std::string m_themeName;
     std::vector<std::string> m_dataDirs;
     sfdo_icon_ctx* m_context = nullptr;
     sfdo_icon_theme* m_theme = nullptr;

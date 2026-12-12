@@ -1283,6 +1283,9 @@ namespace umbriel {
   void View::onSetAppId(wl_listener* listener, void* /*data*/) {
     View* self = wl_container_of(listener, self, m_setAppId);
     self->handleSetAppId();
+    if (Overview* overview = self->m_server->overview()) {
+      overview->onViewIconChanged(self);
+    }
   }
 
   wlr_box View::targetBox() const {
@@ -1571,6 +1574,9 @@ namespace umbriel {
     if (ToplevelIconProtocol* protocol = m_server->toplevelIconProtocol(); protocol != nullptr) {
       protocol->notifyViewIconChanged(*this);
     }
+    if (Overview* overview = m_server->overview()) {
+      overview->onViewIconChanged(this);
+    }
   }
 
   void View::syncXwaylandIcon() {
@@ -1586,6 +1592,9 @@ namespace umbriel {
       return;
     }
     m_xwaylandIconSize = size;
+    if (Overview* overview = m_server->overview()) {
+      overview->onViewIconChanged(this);
+    }
     if (ToplevelIconProtocol* protocol = m_server->toplevelIconProtocol(); protocol != nullptr) {
       protocol->notifyViewIconChanged(*this);
     }

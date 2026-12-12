@@ -729,7 +729,10 @@ namespace umbriel {
     ClientSize chromeContentSize() const;
     // Lay the chrome attachment out around content of that size, which is remembered for later relayouts.
     void layoutChromeAttachment(int contentWidth, int contentHeight);
-    float chromeAlpha() const { return (fadeComposited() ? 1.0F : m_fadeAlpha) * m_dragOpacity * m_overviewOpacity; }
+    void setDeckOpacity(float opacity);
+    float chromeAlpha() const {
+      return (fadeComposited() ? 1.0F : m_fadeAlpha) * m_dragOpacity * m_overviewOpacity * m_deckOpacity;
+    }
     void applyCornerRadius();
     void reloadBackdropColor() { m_presentation.reloadBackdropColor(); }
     void refreshConfigChrome();
@@ -1340,6 +1343,7 @@ namespace umbriel {
     float m_dragOpacity = 1.0F;
     bool m_dragBlurLive = false;
     float m_overviewOpacity = 1.0F;
+    float m_deckOpacity = 1.0F;
     std::vector<std::unique_ptr<ViewSurfaceWatch>> m_viewSurfaceWatches;
     bool m_hasMaximizeRestoreBox = false;
     wlr_box m_maximizeRestoreBox{};

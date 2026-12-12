@@ -248,7 +248,31 @@ namespace umbriel {
           boolean("all_outputs", &S::allOutputs),
           boolean("workspace_strip", &S::workspaceStrip),
       };
+      using D = O::Deck;
+      static const registry::Fields<D> deck{
+          registry::integer("preview_width", 64, 4096, &D::previewWidth),
+          registry::integer("gap", 0, 256, &D::gap),
+          registry::integer("corner_radius", 0, 256, &D::cornerRadius),
+          real("background_opacity", 0.0, 1.0, &D::backgroundOpacity),
+          registry::choice(
+              "position", &D::position,
+              {{"center", D::Position::Center},
+               {"top", D::Position::Top},
+               {"bottom", D::Position::Bottom},
+               {"left", D::Position::Left},
+               {"right", D::Position::Right}}
+          ),
+          registry::integer("max_columns", 1, 1024, &D::maxColumns),
+          boolean("show_icons", &D::showIcons),
+          boolean("show_titles", &D::showTitles),
+          registry::integer("icon_size", 8, 128, &D::iconSize),
+          registry::choice(
+              "caption_position", &D::captionPosition,
+              {{"inside", D::Caption::Inside}, {"above", D::Caption::Above}, {"below", D::Caption::Below}}
+          ),
+      };
       static const registry::Fields<O> fields{
+          registry::table("deck", &O::deck, deck),
           registry::table("spread", &O::spread, spread),
           real("zoom", 0.1, 0.75, &O::zoom),
           real("scroll_factor_horizontal", 0.1, 10.0, &O::scrollFactorHorizontal),

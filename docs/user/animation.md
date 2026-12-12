@@ -84,6 +84,7 @@ Each event other than `windows_drag` also accepts `enabled`, `duration_ms`, and 
 | `[animation.windows_move]`     | none                                                                | Position during moves, reflow, maximize, and restore       |
 | `[animation.windows_resize]`   | none, and no `effect`                                               | Size during the same changes                               |
 | `[animation.windows_opacity]`  | none, and no `effect`                                               | Focus changes to window-rule opacity and backdrop blur     |
+| `[animation.deck]`             | `style` (`instant`, `crossfade`, `slide`), no `effect`               | [Deck tile switching](layout-deck.md#switching-animations) |
 | `[animation.workspaces]`       | `style`                                                             | Workspace switching                                        |
 | `[animation.overview]`         | `workspace_curve`                                                   | Overview opening, closing, and filmstrip movement          |
 | `[animation.scratchpad]`       | `dim`, `blur`                                                       | Scratchpad show and hide, and its backdrop                 |
@@ -162,7 +163,7 @@ Then set `curve = "myBezier"` or `curve = "myBounce"`.
 
 ## Custom effects
 
-Every animation event other than `windows_drag` can run a custom program. Define an `animation` preset and select it with `effect`; the event's enabled state, duration, and curve still control its timeline. Umbriel ships `reveal` and `squash`:
+Animation events with an `effect` key can run a custom program. Define an `animation` preset and select it with `effect`; the event's enabled state, duration, and curve still control its timeline. Umbriel ships `reveal` and `squash`:
 
 ```toml
 [include]

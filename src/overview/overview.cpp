@@ -66,7 +66,6 @@ namespace umbriel {
     constexpr float kLandingTargetBlend = 0.4F;
     // Inset of a shortcut badge, close button, or title pill from the card edge it hugs.
     constexpr int kBadgeMargin = 6;
-    constexpr int kDeckIconSize = 16;
     // Width of the ring around the active or hovered workspace-strip miniature.
     constexpr int kStripFrame = 3;
     // A width no caption reaches, to measure one uncut. Pango widths are in 1/1024 pixel units in an int.
@@ -213,12 +212,13 @@ namespace umbriel {
     // input must never land on them (Server::viewAt then sees layer surfaces only).
     bool rejectInput(wlr_scene_buffer* /*buffer*/, double* /*sx*/, double* /*sy*/) { return false; }
 
-    wlr_scene_buffer* createDeckIcon(wlr_scene_tree* tree, const View& view, std::unique_ptr<DeckIcons>& icons) {
+    wlr_scene_buffer*
+    createDeckIcon(wlr_scene_tree* tree, const View& view, std::unique_ptr<DeckIcons>& icons, int iconSize) {
       wlr_buffer* buffer = view.lockIconBuffer();
       const bool clientIcon = buffer != nullptr;
       if (!clientIcon) {
         if (!icons) {
-          icons = std::make_unique<DeckIcons>();
+          icons = std::make_unique<DeckIcons>(iconSize);
         }
         const char* appId = view.appId();
         if (auto* surface = icons->lookup(view.iconName(), appId != nullptr ? appId : "")) {
@@ -231,7 +231,7 @@ namespace umbriel {
       wlr_scene_buffer* icon = wlr_scene_buffer_create(tree, buffer);
       if (icon != nullptr) {
         icon->point_accepts_input = rejectInput;
-        const double factor = static_cast<double>(kDeckIconSize) / std::max(buffer->width, buffer->height);
+        const double factor = static_cast<double>(iconSize) / std::max(buffer->width, buffer->height);
         wlr_scene_buffer_set_dest_size(
             icon, std::max(1, static_cast<int>(std::lround(buffer->width * factor))),
             std::max(1, static_cast<int>(std::lround(buffer->height * factor)))
@@ -715,6 +715,25 @@ namespace umbriel {
     layoutCardControls(card, metrics, scaledRadius, titleBarH);
   }
 
+  int Overview::deckCaptionSpace() const {
+    const auto& overview = config().overview;
+    const auto& deck = overview.deck;
+    if (deck.captionPosition == Config::Overview::Deck::Caption::Inside) {
+      return 0;
+    }
+    int height = deck.showIcons.value_or(overview.titles) ? deck.iconSize : 0;
+    if (deck.showTitles.value_or(overview.titles)) {
+      const TextBufferParams params{
+          .markup = "Mg",
+          .font = config().appearance.titleBar.font,
+          .padding = 0,
+          .scale = std::max(1.0, std::ceil(static_cast<double>(m_spreadOutput->wlr()->scale)))
+      };
+      height = std::max(height, measureTextBuffer(params).logicalHeight);
+    }
+    return height > 0 ? height + 2 * kBadgeMargin : 0;
+  }
+
   void Overview::layoutCardControls(Card& card, const PreviewMetrics& metrics, int radius, int titleBarHeight) {
     CardControls& controls = card.controls;
     // Overshooting curves can push m_progress past [0, 1] and wlr_scene_buffer_set_opacity asserts.
@@ -739,10 +758,13 @@ namespace umbriel {
       const float clear[4] = {};
       controls.closeBackground = wlr_scene_rect_create(controls.tree, 1, 1, clear);
       controls.captionBackground = wlr_scene_rect_create(controls.tree, 1, 1, clear);
-      // Resolve once per card, never on every selection change or frame.
-      if (m_deck && config().overview.titles) {
-        controls.appIcon = createDeckIcon(controls.tree, *card.view, m_deckIcons);
-      }
+    }
+    const auto& overview = config().overview;
+    const auto& deck = overview.deck;
+    const bool titles = m_deck ? deck.showTitles.value_or(overview.titles) : overview.titles;
+    const int iconSize = deck.iconSize;
+    if (m_deck && deck.showIcons.value_or(overview.titles) && !controls.appIcon) {
+      controls.appIcon = createDeckIcon(controls.tree, *card.view, m_deckIcons, iconSize);
     }
     wlr_scene_node_set_enabled(&controls.tree->node, true);
     wlr_scene_node_raise_to_top(&controls.tree->node);
@@ -817,15 +839,16 @@ namespace umbriel {
       wlr_scene_buffer_set_opacity(controls.closeIcon, alpha);
     }
 
-    // Title pill along the bottom edge.
+    using Caption = Config::Overview::Deck::Caption;
+    const auto placement = m_deck ? deck.captionPosition : Caption::Inside;
     const int available = width - 4 * kBadgeMargin;
-    const bool withIcon = controls.appIcon != nullptr && available >= 2 * kDeckIconSize + kBadgeMargin;
-    const int iconSpace = withIcon ? kDeckIconSize + kBadgeMargin : 0;
+    const bool withIcon = controls.appIcon != nullptr && available >= iconSize + (titles ? iconSize + kBadgeMargin : 0);
+    const int iconSpace = withIcon ? iconSize + (titles ? kBadgeMargin : 0) : 0;
     const int maxWidth = available - iconSpace;
-    bool captionOn = config().overview.titles && maxWidth > 0;
+    const bool wantText = titles && maxWidth > 0;
     const char* title = card.view->title();
     const std::string text = title != nullptr ? title : "Window";
-    if (captionOn) {
+    if (wantText) {
       std::string markup =
           std::format("<span foreground='{}'>{}</span>", rgbaHex(colors.textPrimary), escapeMarkup(text));
       const std::string& font = config().appearance.titleBar.font;
@@ -870,14 +893,14 @@ namespace umbriel {
         }
       }
     }
-    captionOn = captionOn && controls.caption != nullptr;
-    const int pillW = captionOn ? controls.caption->dst_width + iconSpace + 2 * kBadgeMargin : 0;
-    const int pillH =
-        captionOn ? std::max(controls.caption->dst_height, withIcon ? kDeckIconSize : 0) + kBadgeMargin : 0;
-    // Leave the top row to the badge and close button.
-    captionOn = captionOn && height >= pillH + (closeShown ? closeSize : 0) + 3 * kBadgeMargin;
+    const bool withText = wantText && controls.caption != nullptr;
+    const int pillW = (withText ? controls.caption->dst_width : 0) + iconSpace + 2 * kBadgeMargin;
+    const int pillH = std::max(withText ? controls.caption->dst_height : 0, withIcon ? iconSize : 0) + kBadgeMargin;
+    const bool fits = placement == Caption::Inside ? height >= pillH + (closeShown ? closeSize : 0) + 3 * kBadgeMargin
+                                                   : m_deckCaptionSpace >= pillH;
+    const bool captionOn = fits && (withText || withIcon);
     if (controls.caption != nullptr) {
-      wlr_scene_node_set_enabled(&controls.caption->node, captionOn);
+      wlr_scene_node_set_enabled(&controls.caption->node, captionOn && withText);
     }
     if (controls.captionBackground != nullptr) {
       wlr_scene_node_set_enabled(&controls.captionBackground->node, captionOn);
@@ -889,7 +912,15 @@ namespace umbriel {
       return;
     }
     const int pillX = (width - pillW) / 2;
-    const int pillY = height - pillH - kBadgeMargin;
+    int pillY = height - pillH - kBadgeMargin;
+    if (placement == Caption::Above) {
+      pillY = static_cast<int>(std::lround(card.spread.cell.y)) - card.box.y - m_deckCaptionSpace;
+    } else if (placement == Caption::Below) {
+      pillY = static_cast<int>(std::lround(card.spread.cell.y + card.spread.cell.height))
+          - card.box.y
+          + m_deckCaptionSpace
+          - pillH;
+    }
     if (controls.captionBackground != nullptr) {
       wlr_scene_rect_set_size(controls.captionBackground, pillW, pillH);
       wlr_scene_node_set_position(&controls.captionBackground->node, pillX, pillY);
@@ -900,10 +931,12 @@ namespace umbriel {
     if (withIcon) {
       auto* icon = controls.appIcon;
       wlr_scene_node_set_position(
-          &icon->node, pillX + kBadgeMargin + (kDeckIconSize - icon->dst_width) / 2,
-          pillY + (pillH - icon->dst_height) / 2
+          &icon->node, pillX + kBadgeMargin + (iconSize - icon->dst_width) / 2, pillY + (pillH - icon->dst_height) / 2
       );
       wlr_scene_buffer_set_opacity(icon, alpha);
+    }
+    if (!withText) {
+      return;
     }
     wlr_scene_node_set_position(
         &controls.caption->node, pillX + kBadgeMargin + iconSpace, pillY + (pillH - controls.caption->dst_height) / 2
@@ -2396,6 +2429,9 @@ namespace umbriel {
       return;
     }
     m_deck = requested == OverviewMode::Deck;
+    if (m_deck && m_deckIcons && m_deckIcons->themeChanged()) {
+      m_deckIcons.reset();
+    }
     m_spreadOutput = deckOutput;
     m_spread = requested != OverviewMode::Workspaces;
     if (!beginPresentation()) {
@@ -3139,6 +3175,18 @@ namespace umbriel {
     applyProgress();
   }
 
+  void Overview::onViewIconChanged(View* view) {
+    if (!m_deck || !m_active) {
+      return;
+    }
+    if (Card* card = findCard(view); card && card->controls.appIcon) {
+      wlr_scene_node_destroy(&card->controls.appIcon->node);
+      card->controls.appIcon = nullptr;
+      m_cardPresentationDirty = true;
+      wlr_output_schedule_frame(m_spreadOutput->wlr());
+    }
+  }
+
   void Overview::onViewPresentationChanged(View* view) {
     if (!m_active || view == nullptr || stateForWorkspace(view->workspace()) == nullptr) {
       return;
@@ -3233,6 +3281,16 @@ namespace umbriel {
         }
         if (!m_spread && card.get() != m_dragCard && !boxContains(metrics.outputBox, lx, ly)) {
           continue;
+        }
+        const auto* pill = card->controls.captionBackground;
+        if (m_deck
+            && pill
+            && pill->node.enabled
+            && card->controls.tree->node.enabled
+            && boxContains(
+                wlr_box{card->box.x + pill->node.x, card->box.y + pill->node.y, pill->width, pill->height}, lx, ly
+            )) {
+          return card.get();
         }
         if (boxContains(card->presentedBox, lx, ly)) {
           return card.get();

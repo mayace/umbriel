@@ -200,29 +200,55 @@ namespace umbriel {
       m_spreadSelected = m_spreadOrder.front()->view;
     }
     const wlr_box area = workspace->usableArea();
-    m_spreadColumns = std::min(count, std::max<size_t>(5, static_cast<size_t>(std::ceil(std::sqrt(count)))));
-    const size_t rows = (count + m_spreadColumns - 1) / m_spreadColumns;
-    const double width = std::min(264.0, 0.88 * area.width / static_cast<double>(m_spreadColumns));
-    const double height = std::min(width * 0.62, 0.75 * area.height / static_cast<double>(rows));
-    const double gap = std::min(8.0, height * 0.1);
-    const double x = area.x + (area.width - width * static_cast<double>(m_spreadColumns)) / 2;
-    const double y = area.y + (area.height - height * static_cast<double>(rows)) / 2;
+    using Deck = Config::Overview::Deck;
+    const auto& deck = config().overview.deck;
+    const size_t columns = deck.maxColumns ? static_cast<size_t>(*deck.maxColumns)
+                                           : std::max<size_t>(5, static_cast<size_t>(std::ceil(std::sqrt(count))));
+    m_spreadColumns = std::min(count, columns);
+    const double rows = static_cast<double>((count + m_spreadColumns - 1) / m_spreadColumns);
+    const double width = std::min<double>(deck.previewWidth, 0.88 * area.width / static_cast<double>(m_spreadColumns));
+    const double rowLimit = 0.75 * area.height / rows;
+    // Keep at least half of a crowded row for the live preview.
+    m_deckCaptionSpace = deckCaptionSpace();
+    if (m_deckCaptionSpace > rowLimit / 2) {
+      m_deckCaptionSpace = 0;
+    }
+    const double height = std::min(width * 0.62 + m_deckCaptionSpace, rowLimit);
+    // Each cell contributes half the requested gap. Scale it down on short rows as before.
+    const double previewHeight = height - m_deckCaptionSpace;
+    const double gap = std::min(
+        {deck.gap / 2.0 * std::min(1.0, previewHeight / 80.0), previewHeight * 0.25, width * 0.25, area.width * 0.03,
+         area.height * 0.06}
+    );
+    const double gridWidth = width * static_cast<double>(m_spreadColumns);
+    const double gridHeight = height * rows;
+    const auto offset = [gap](double free, bool start, bool end) {
+      const double inset = std::min(free / 2, gap + 16);
+      return start ? inset : end ? free - inset : free / 2;
+    };
+    const auto pos = deck.position;
+    const double x = area.x + offset(area.width - gridWidth, pos == Deck::Position::Left, pos == Deck::Position::Right);
+    const double y =
+        area.y + offset(area.height - gridHeight, pos == Deck::Position::Top, pos == Deck::Position::Bottom);
     auto color = config().colors.overview.backgroundTint;
-    color[3] = 0.94F;
+    color[3] = static_cast<float>(deck.backgroundOpacity);
     std::array<float, 4> background{};
     premultiplied(background.data(), color, 1.0F);
     wlr_scene_rect_set_color(panel, background.data());
-    wlr_scene_rect_set_corner_radius(panel, 14);
-    wlr_scene_node_set_position(&panel->node, static_cast<int>(x - gap), static_cast<int>(y - gap));
-    wlr_scene_rect_set_size(
-        panel, static_cast<int>(width * static_cast<double>(m_spreadColumns) + 2 * gap),
-        static_cast<int>(height * static_cast<double>(rows) + 2 * gap)
+    wlr_scene_rect_set_corner_radius(
+        panel, std::min(deck.cornerRadius, static_cast<int>(std::min(gridWidth, gridHeight) / 2 + gap))
     );
+    wlr_scene_node_set_position(&panel->node, static_cast<int>(x - gap), static_cast<int>(y - gap));
+    wlr_scene_rect_set_size(panel, static_cast<int>(gridWidth + 2 * gap), static_cast<int>(gridHeight + 2 * gap));
     for (size_t i = 0; i < count; ++i) {
       auto& spread = m_spreadOrder[i]->spread;
       spread.cell = {
           x + static_cast<double>(i % m_spreadColumns) * width + gap,
-          y + static_cast<double>(i / m_spreadColumns) * height + gap, width - 2 * gap, height - 2 * gap
+          y
+              + static_cast<double>(i / m_spreadColumns) * height
+              + gap
+              + (deck.captionPosition == Deck::Caption::Above ? m_deckCaptionSpace : 0),
+          width - 2 * gap, height - 2 * gap - m_deckCaptionSpace
       };
       spread.cellFrom = spread.cell;
     }

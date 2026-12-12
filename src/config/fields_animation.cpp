@@ -111,6 +111,7 @@ namespace umbriel {
       apply(animation.windowsOut.durationMs, animation.windowsOut.curve);
       apply(animation.windowsMove.durationMs, animation.windowsMove.curve);
       apply(animation.windowsResize.durationMs, animation.windowsResize.curve);
+      apply(animation.deck.durationMs, animation.deck.curve);
       apply(animation.workspaces.durationMs, animation.workspaces.curve);
       apply(animation.overview.durationMs, animation.overview.curve);
       apply(animation.windowsMinimize.durationMs, animation.windowsMinimize.curve);
@@ -193,6 +194,10 @@ namespace umbriel {
       static const registry::Fields<A::WindowsMove> windowsMove = eventFields<A::WindowsMove>({});
       static const registry::Fields<A::WindowsResize> windowsResize = timelineFields<A::WindowsResize>({
           registry::boolean("enabled", &A::WindowsResize::enabled),
+      });
+      static const registry::Fields<A::Deck> deck = timelineFields<A::Deck>({
+          registry::boolean("enabled", &A::Deck::enabled),
+          styleField<A::Deck>({"instant", "crossfade", "slide"}),
       });
       static const registry::Fields<A::Workspaces> workspaces =
           eventFields<A::Workspaces>({styleField<A::Workspaces>({"slide", "reveal"})});
@@ -286,6 +291,7 @@ namespace umbriel {
           table("windows_out", &A::windowsOut, windowsOut),
           table("windows_move", &A::windowsMove, windowsMove),
           table("windows_resize", &A::windowsResize, windowsResize),
+          table("deck", &A::deck, deck),
           table("workspaces", &A::workspaces, workspaces),
           table("overview", &A::overview, overview),
           table("windows_minimize", &A::windowsMinimize, windowsMinimize),

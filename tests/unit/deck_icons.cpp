@@ -57,14 +57,20 @@ UMBRIEL_TEST(deckResolvesDesktopAliasesThemeAndFlatpakWithoutFollowingClientPath
   writeFile(flatpak / "icons/hicolor/32x32/apps/other.svg", svg("#00ff00"));
   writeFile(root / "icons/Fixture/32x32/apps/application-x-executable.svg", svg("#ffff00"));
 
-  umbriel::DeckIcons icons;
+  umbriel::DeckIcons icons(16);
+  CHECK(!icons.themeChanged());
   CHECK_EQ(decodedColor(icons.lookup("", "org.example.Test")), 0xffff0000U);
   CHECK_EQ(decodedColor(icons.lookup("other", "org.example.Test")), 0xff00ff00U);
   CHECK_EQ(decodedColor(icons.lookup(themed.string(), "../missing")), 0xffffff00U);
   std::filesystem::remove(themed);
   CHECK_EQ(decodedColor(icons.lookup("", "org.example.Test")), 0xffff0000U);
-  umbriel::DeckIcons refreshed;
-  CHECK_EQ(decodedColor(refreshed.lookup("", "org.example.Test.desktop")), 0xff0000ffU);
+  writeFile(root / "gtk-4.0/settings.ini", "[Settings]\ngtk-icon-theme-name=hicolor\n");
+  CHECK(icons.themeChanged());
+  umbriel::DeckIcons refreshed(32);
+  CHECK(!refreshed.themeChanged());
+  auto* image = refreshed.lookup("", "org.example.Test.desktop");
+  CHECK_EQ(cairo_image_surface_get_width(image), 64);
+  CHECK_EQ(decodedColor(image), 0xff0000ffU);
   std::filesystem::remove_all(root);
 }
 

@@ -1283,6 +1283,41 @@ action = "window-restore-from-scratchpad missing"
   CHECK(containsDiagnostic(store, "ignoring hot_corners.bottom_left.action (unknown scratchpad 'missing')"));
 }
 
+UMBRIEL_TEST(overviewDeckConfigurationLoadsIndependently) {
+  using Deck = umbriel::Config::Overview::Deck;
+  const TempConfig file;
+  ConfigStore& store = umbriel::configStore();
+  store.setRootPath(file.path(), true);
+  file.write(R"(
+[overview]
+titles = false
+[overview.deck]
+preview_width = 320
+gap = 0
+corner_radius = 8
+background_opacity = 0.5
+position = "bottom"
+max_columns = 2
+show_icons = true
+icon_size = 32
+show_titles = false
+caption_position = "below"
+)");
+  CHECK(store.reload().success);
+  const auto& overview = store.config().overview;
+  const auto& deck = overview.deck;
+  CHECK(!overview.titles);
+  CHECK(deck.previewWidth == 320 && deck.gap == 0 && deck.cornerRadius == 8);
+  CHECK(deck.backgroundOpacity == 0.5 && deck.position == Deck::Position::Bottom);
+  CHECK(deck.maxColumns == 2 && deck.iconSize == 32);
+  CHECK(deck.showIcons == true && deck.showTitles == false);
+  CHECK(deck.captionPosition == Deck::Caption::Below);
+
+  file.write("[overview]\ntitles = false\n");
+  CHECK(store.reload().success);
+  CHECK(store.config().overview.deck == Deck{});
+}
+
 UMBRIEL_TEST(overviewSpreadConfigurationLoadsIndependently) {
   const TempConfig file;
   ConfigStore& store = umbriel::configStore();
@@ -1415,6 +1450,33 @@ UMBRIEL_TEST(durationBesideASpringCurveIsReportedAsInert) {
   CHECK(store.reload().success);
   CHECK(!containsDiagnostic(store, "animation.duration_ms has no effect"));
   CHECK_EQ(store.config().animation.workspaces.durationMs, 200);
+}
+
+UMBRIEL_TEST(deckSwitchesAreInstantUnlessConfigured) {
+  const TempConfig file;
+  ConfigStore& store = umbriel::configStore();
+  store.setRootPath(file.path(), true);
+  file.write("[animation]\nduration_ms = 300\ncurve = 'linear'\n");
+  CHECK(store.reload().success);
+  CHECK_EQ(store.config().animation.deck.style, "instant");
+  CHECK_EQ(store.config().animation.deck.durationMs, 300);
+  CHECK(store.config().animation.deck.curve == store.config().animation.curve);
+
+  file.write("[animation.deck]\nstyle = 'crossfade'\nduration_ms = 140\n");
+  CHECK(store.reload().success);
+  CHECK_EQ(store.config().animation.deck.style, "crossfade");
+  CHECK_EQ(store.config().animation.deck.durationMs, 140);
+  CHECK(store.config().animation.deck.enabled);
+
+  file.write("[animation.deck]\nstyle = 'slide'\nenabled = false\n");
+  CHECK(store.reload().success);
+  CHECK_EQ(store.config().animation.deck.style, "slide");
+  CHECK(!store.config().animation.deck.enabled);
+
+  file.write("[animation.deck]\nstyle = 'invalid'\n");
+  CHECK(store.reload().success);
+  CHECK(containsDiagnostic(store, "animation.deck.style"));
+  CHECK_EQ(store.config().animation.deck.style, "instant");
 }
 
 UMBRIEL_TEST(workspaceRevealRequiresAnAnimationShader) {

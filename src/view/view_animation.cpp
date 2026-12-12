@@ -64,7 +64,7 @@ namespace umbriel {
         ? 1.0F
         : static_cast<float>(m_ruleOpacity.current());
     const float fade = fadeComposited() ? 1.0F : m_fadeAlpha;
-    return std::clamp(fade * ruleOpacity * m_dragOpacity * m_overviewOpacity, 0.0F, 1.0F);
+    return std::clamp(fade * ruleOpacity * m_dragOpacity * m_overviewOpacity * m_deckOpacity, 0.0F, 1.0F);
   }
 
   bool View::fullscreenOpaque() const {
@@ -97,7 +97,7 @@ namespace umbriel {
     applyEffectiveOpacity();
     const float effective = effectiveOpacity();
     // A composited fade captures the backdrop with the window; otherwise only surfaces carry the fade.
-    m_presentation.setBackdropAlpha(fadeComposited() ? 1.0F : m_fadeAlpha);
+    m_presentation.setBackdropAlpha((fadeComposited() ? 1.0F : m_fadeAlpha) * m_deckOpacity);
     applyBorderColors();
     // The analytic fallback still follows the lifecycle fade. Shader-shaped
     // shadows get their opacity from captured pixels instead of this multiplier.
@@ -110,6 +110,13 @@ namespace umbriel {
       m_ssdFrame->setAlphas(chromeAlpha(), blurAlpha());
     }
     syncFocusShade();
+  }
+
+  void View::setDeckOpacity(float opacity) {
+    if (m_deckOpacity != opacity) {
+      m_deckOpacity = opacity;
+      setFadeAlpha(m_fadeAlpha);
+    }
   }
 
   void View::setOverviewOpacity(float opacity) {

@@ -453,6 +453,7 @@ namespace umbriel {
         && effectRegistry().preset(m_effects.backdropName(), EffectKind::Backdrop) != nullptr;
     return m_fadeAlpha
         * m_overviewOpacity
+        * m_deckOpacity
         * (backdrop ? 1.0F : static_cast<float>(std::clamp(m_ruleBlur.current(), 0.0, 1.0)));
   }
 
@@ -463,7 +464,7 @@ namespace umbriel {
     const bool clientBlur = m_clientBlurRequested
         && blur.enabled
         && m_decoration.blurOptions().clientRequests.value_or(blur.clientRequests);
-    return clientBlur ? m_fadeAlpha * m_overviewOpacity : blurAlpha();
+    return clientBlur ? m_fadeAlpha * m_overviewOpacity * m_deckOpacity : blurAlpha();
   }
 
   void View::syncClientBlur(wlr_surface* surface) {

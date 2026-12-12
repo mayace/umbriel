@@ -100,6 +100,7 @@ namespace umbriel {
 
     void onViewMapped(View* view);
     void onViewUnmapped(View* view, bool animateClose = true);
+    void onViewIconChanged(View* view);
     void onViewPinnedChanged(View* view);
     void onViewFloatingChanged(View* view);
     void onViewWorkspaceChanged(View* view);
@@ -489,6 +490,7 @@ namespace umbriel {
     SpreadBox spreadCardOrigin(const Card& card) const;
     void refreshSpreadLayout();
     void refreshDeckLayout();
+    int deckCaptionSpace() const;
     // Every workspace background of an output: the filmstrip rows, then the strip tiles' miniatures.
     template <typename State, typename Visit> static void forEachBackground(State& state, Visit&& visit) {
       for (auto& background : state.workspaceBackgrounds) {
@@ -593,6 +595,7 @@ namespace umbriel {
     wlr_scene_tree* m_spreadTree = nullptr;
     std::vector<Card*> m_spreadOrder;
     size_t m_spreadColumns = 0;
+    int m_deckCaptionSpace = 0;
     AnimatedValue m_spreadReflow;
     // Card following the pointer in the spread toward a strip tile; m_pressX/Y hold where the press began.
     Card* m_spreadDragCard = nullptr;

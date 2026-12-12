@@ -396,7 +396,10 @@ namespace umbriel {
     // Ends a motion held for its clients as soon as the last of them has answered, on the commit that answered it.
     void releaseAnsweredLayoutHold();
     bool layoutMotionActive() const {
-      return m_motion.waiting || m_motion.progress.animating() || !m_motion.views.empty();
+      return m_deckMotion.incoming != nullptr
+          || m_motion.waiting
+          || m_motion.progress.animating()
+          || !m_motion.views.empty();
     }
     // Explicit strip scrolling defers one hover refresh until its layout motion settles and the pointer moves.
     void deferScrollHoverFocus() { m_scrollHoverFocusDeferred = true; }
@@ -558,6 +561,17 @@ namespace umbriel {
       std::vector<ViewEntry> views;
     };
     LayoutMotion m_motion;
+    // Only these two tiles move, even when focus skips several columns.
+    struct DeckMotion {
+      AnimatedValue progress;
+      View* incoming = nullptr;
+      View* outgoing = nullptr;
+      wlr_box slot{};
+      int step = 0; // Signed output width for a slide; zero for a crossfade.
+    } m_deckMotion;
+    void startDeckMotion(View* outgoing, int direction);
+    void presentDeckMotion();
+    void finishDeckMotion();
     struct TrackedCloseSnapshot {
       CloseSnapshotId id = kInvalidCloseSnapshot;
       wlr_box canvas{};

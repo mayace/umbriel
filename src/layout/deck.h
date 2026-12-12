@@ -16,6 +16,8 @@ namespace umbriel {
   public:
     LayoutMode mode() const override { return LayoutMode::Deck; }
 
+    int activeColumn() const { return columnOf(m_active); }
+
     void select(const View* view) {
       if (columnOf(view) >= 0) {
         m_active = view;
