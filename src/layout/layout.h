@@ -24,6 +24,7 @@ namespace umbriel {
     Dwindle,
     Master,
     Stacking,
+    Deck,
   };
 
   enum class ScrollingDirection {

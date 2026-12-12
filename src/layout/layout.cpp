@@ -1,6 +1,7 @@
 #include "layout/layout.h"
 
 #include "config/config.h"
+#include "layout/deck.h"
 #include "layout/dwindle.h"
 #include "layout/master.h"
 #include "layout/scrolling.h"
@@ -283,6 +284,8 @@ namespace umbriel {
 
   std::unique_ptr<Layout> createLayout(LayoutMode mode) {
     switch (mode) {
+    case LayoutMode::Deck:
+      return std::make_unique<DeckLayout>();
     case LayoutMode::Dwindle:
       return std::make_unique<DwindleLayout>();
     case LayoutMode::Master:

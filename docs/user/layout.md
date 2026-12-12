@@ -1,6 +1,6 @@
 # Layouts
 
-A layout decides how windows share a workspace. Umbriel has four; each workspace uses one, and most people pick one and keep it. The default is [scrolling](layout-scrolling.md), so you only need to set a layout if you want something else.
+A layout decides how windows share a workspace. Umbriel has five; each workspace uses one, and most people pick one and keep it. The default is [scrolling](layout-scrolling.md), so you only need to set a layout if you want something else.
 
 ## Choose a layout
 
@@ -8,7 +8,7 @@ Set the default for every workspace:
 
 ```toml
 [layout]
-mode = "scrolling"  # "scrolling", "dwindle", "master", or "stacking"
+mode = "scrolling"  # "scrolling", "dwindle", "master", "stacking", or "deck"
 ```
 
 Set a different default for every workspace on one output, including dynamic workspaces:
@@ -20,13 +20,14 @@ mode = "master"
 
 See [Outputs](outputs.md#layout-mode). Change the current workspace at runtime with `workspace-set-layout <mode>`. See [Actions](actions.md#argument-forms) and [Per-workspace layout](workspaces-configuration.md#per-workspace-layout).
 
-## The four layouts
+## Compare layouts
 
 | Layout                                     | Best for                                      | How windows are arranged                                                                     |
 | ------------------------------------------ | --------------------------------------------- | -------------------------------------------------------------------------------------------- |
 | [Scrolling](layout-scrolling.md) (default) | Readable widths however many windows are open | Columns in a strip that scrolls through the output; a column can stack several windows.      |
 | [Dwindle](layout-dwindle.md)               | Filling the screen automatically              | Each new window splits the focused tile in two, giving ever smaller tiles.                   |
 | [Master](layout-master.md)                 | One main window with a side stack             | Main windows in a master area, the rest sharing one stack beside it or two stacks around it. |
+| [Deck](layout-deck.md)                     | Focusing on one window at a time              | Each tile fills the workspace. Move focus left or right to switch instantly.                  |
 | [Stacking](layout-stacking.md)             | Freeform, overlapping windows                 | Windows float at their own size and position, with optional title bars and edge snapping.    |
 
 ### Scrolling

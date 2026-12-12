@@ -93,7 +93,7 @@ Later values replace earlier ones. Strut edges are resolved independently, so a 
 | `order`                                      | Place of a named workspace in a monitor's list.                                                                                                                |
 | `index`                                      | Select a current one-based position from 1 to 64.                                                                                                              |
 | `output`                                     | Restrict an `index` rule to a connector or monitor name.                                                                                                       |
-| `layout.mode`                                | Use `"scrolling"`, `"dwindle"`, `"master"`, or `"stacking"`.                                                                                                   |
+| `layout.mode`                                | Use `"scrolling"`, `"dwindle"`, `"master"`, `"stacking"`, or `"deck"`.                                                                                                   |
 | `layout.gap`                                 | Set the window gap.                                                                                                                                            |
 | `layout.struts.{left,right,top,bottom}`      | Reserve signed logical pixels at each edge.                                                                                                                    |
 | `layout.extent_presets`                      | Set extent-cycle fractions.                                                                                                                                    |

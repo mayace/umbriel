@@ -422,7 +422,7 @@ namespace umbriel {
           return std::nullopt;
         }
         const auto mode = layoutModeNamed(layout);
-        if (!mode || *mode == LayoutMode::Stacking) {
+        if (!mode || *mode == LayoutMode::Stacking || *mode == LayoutMode::Deck) {
           fields.fail("\"layout\" must be scrolling, dwindle, or master");
           return std::nullopt;
         }

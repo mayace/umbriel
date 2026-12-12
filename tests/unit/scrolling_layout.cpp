@@ -1,5 +1,6 @@
 #include "check.h"
 #include "config/config.h"
+#include "layout/deck.h"
 #include "layout/scrolling.h"
 
 // clang-format off
@@ -62,6 +63,59 @@ namespace {
   };
 
 } // namespace
+
+UMBRIEL_TEST(deckKeepsOneFullSizeTilePerColumn) {
+  const auto config = defaultConfig();
+  umbriel::DeckLayout deck;
+  deck.setConfig(&config);
+  deck.setOutputWidth(1440);
+  deck.insertView(stub(0), 0);
+  deck.insertView(stub(2), 1);
+  deck.insertViewIntoColumn(stub(1), 0, 1);
+  deck.select(stub(1));
+  deck.arrange(kUsable);
+  CHECK_EQ(deck.columns().size(), size_t{3});
+  CHECK_EQ(deck.targetBox(stub(0)).x, 10 - 1440);
+  CHECK_EQ(deck.targetBox(stub(1)).x, 10);
+  CHECK_EQ(deck.targetBox(stub(2)).x, 10 + 1440);
+  const auto initial = deck.initialSize(kUsable, false, 0.4, 400, nullptr);
+  CHECK_EQ(initial.width, kViewport);
+  CHECK_EQ(initial.height, kVerticalViewport);
+  CHECK_EQ(deck.targetBox(stub(1)).width, initial.width);
+  CHECK_EQ(deck.targetBox(stub(1)).height, initial.height);
+  CHECK(!deck.isFullWidth(1));
+  CHECK(!deck.consume(stub(1), 1));
+  CHECK(!deck.setWidthFraction(1, 0.5));
+  CHECK(!deck.setHeightFraction(stub(1), 0.5));
+  CHECK(deck.tabbedContainers() == nullptr);
+}
+
+UMBRIEL_TEST(deckSelectionSurvivesReorderAndRemoval) {
+  const auto config = defaultConfig();
+  umbriel::DeckLayout deck;
+  deck.setConfig(&config);
+  for (int i = 0; i < 3; ++i) {
+    deck.insertView(stub(i), i);
+  }
+  deck.arrange(kUsable);
+  deck.select(stub(2));
+  deck.moveColumn(2, 1);
+  deck.select(stub(3)); // Floating focus does not displace the selected tile.
+  CHECK_EQ(deck.offset(stub(2)), 0);
+  CHECK_EQ(deck.columnOf(stub(2)), 1);
+  deck.setMaximizedView(stub(2));
+  const auto capture = deck.captureState();
+  auto restored = umbriel::createLayout(umbriel::LayoutMode::Deck);
+  restored->setConfig(&config);
+  CHECK(restored->restoreState(*capture.snapshot, capture.members));
+  CHECK_EQ(restored->columnOf(stub(2)), 1);
+  CHECK_EQ(restored->maximizedView(), stub(2));
+  deck.removeView(stub(2));
+  CHECK(deck.maximizedView() == nullptr);
+  CHECK_EQ(deck.offset(stub(1)), 0);
+  deck.removeView(stub(1));
+  CHECK_EQ(deck.offset(stub(0)), 0);
+}
 
 // column bookkeeping
 UMBRIEL_TEST(insertAndRemoveTracksColumns) {

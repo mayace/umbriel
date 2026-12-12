@@ -20,10 +20,9 @@ namespace umbriel {
 
   const registry::Choices<LayoutMode>& layoutModes() {
     static const registry::Choices<LayoutMode> choices{
-        {.name = "scrolling", .value = LayoutMode::Scrolling},
-        {.name = "dwindle", .value = LayoutMode::Dwindle},
-        {.name = "master", .value = LayoutMode::Master},
-        {.name = "stacking", .value = LayoutMode::Stacking},
+        {.name = "scrolling", .value = LayoutMode::Scrolling}, {.name = "dwindle", .value = LayoutMode::Dwindle},
+        {.name = "master", .value = LayoutMode::Master},       {.name = "stacking", .value = LayoutMode::Stacking},
+        {.name = "deck", .value = LayoutMode::Deck},
     };
     return choices;
   }

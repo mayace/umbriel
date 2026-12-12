@@ -113,12 +113,15 @@ title_bar_wait_field a floating false
 title_bar_wait_field b floating false
 title_bar_wait_field late floating true
 title_bar_wait_field explicit floating true
-# The standard cycle includes the fourth mode and wraps back to scrolling.
+# The standard cycle leaves stacking for Deck, then wraps back to scrolling.
 layout toggle
 title_bar_wait_field a floating true
 [[ $("$UMBRIEL" workspaces --json | jq -r '.[] | select(.active) | .layout') == stacking ]]
 layout toggle
 title_bar_wait_field a floating false
+title_bar_wait_field explicit floating true
+[[ $("$UMBRIEL" workspaces --json | jq -r '.[] | select(.active) | .layout') == deck ]]
+layout toggle
 [[ $("$UMBRIEL" workspaces --json | jq -r '.[] | select(.active) | .layout') == scrolling ]]
 
 # An unmapped window can keep its surface alive, but every focus command must skip it in the cycle.

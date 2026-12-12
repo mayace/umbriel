@@ -69,7 +69,7 @@ These update while the window is open.
 | Selector                      | Matches                                                                                                                                                    |
 | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `match.output`                | The output the window is on, or for an opening window, the output its placement rules select. See [Per-monitor rules](#per-monitor-rules).                 |
-| `match.layout`                | The workspace layout: `"scrolling"`, `"dwindle"`, `"master"`, or `"stacking"`.                                                                             |
+| `match.layout`                | The workspace layout: `"scrolling"`, `"dwindle"`, `"master"`, `"stacking"`, or `"deck"`.                                                                             |
 | `match.is_focused`            | Focus.                                                                                                                                                     |
 | `match.is_floating`           | Floating.                                                                                                                                                  |
 | `match.is_fullscreen`         | Fullscreen.                                                                                                                                                |

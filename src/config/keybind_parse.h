@@ -305,9 +305,8 @@ namespace umbriel {
     bool operator==(const WindowIdArg&) const = default;
   };
   struct LayoutModeArg {
-    std::optional<LayoutMode> mode; // nullopt toggles through toggleSequence
-    std::vector<LayoutMode>
-        toggleSequence; // distinct modes in toggle order; empty = scrolling, dwindle, master, stacking
+    std::optional<LayoutMode> mode;         // nullopt toggles through toggleSequence
+    std::vector<LayoutMode> toggleSequence; // distinct modes in toggle order; empty = full cycle
     bool operator==(const LayoutModeArg&) const = default;
   };
   // A one-shot arrangement template. Unlike LayoutModeArg, this cannot toggle

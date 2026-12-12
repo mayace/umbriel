@@ -55,6 +55,6 @@ A zone nobody names keeps the default. A maximizing zone previews the box the wi
 
 `window-set-region <region>` selects a half or quarter. Repeating the selected region leaves it in place; changing regions preserves the original normal box. `window-clear-region` restores that box, and clearing an unplaced window does nothing. A maximized window can be returned to its retained region with `window-set-region`. Fullscreen windows reject new region placement. Maximize and fullscreen round trips within stacking preserve the placement.
 
-Individual floating windows above scrolling, dwindle, and master cannot use drop zones or create region placements. Leaving stacking clears region metadata. A window floated by the layout returns to tiling, while an explicitly floating window keeps its current geometry and stays floating. Maximize and fullscreen state remain intact. Returning to stacking does not revive an old region.
+Individual floating windows above scrolling, dwindle, master, and deck cannot use drop zones or create region placements. Leaving stacking clears region metadata. A window floated by the layout returns to tiling, while an explicitly floating window keeps its current geometry and stays floating. Maximize and fullscreen state remain intact. Returning to stacking does not revive an old region.
 
 Settings shared by every layout, such as `gap` and struts, are in [Layout](layout.md#settings-for-every-layout).

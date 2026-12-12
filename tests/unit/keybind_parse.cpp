@@ -414,6 +414,9 @@ UMBRIEL_TEST(parsesLayoutModeActions) {
 UMBRIEL_TEST(rejectsInvalidTemporaryArrangementLayouts) {
   Keybind bind;
   CHECK(!parseAction("workspace-arrange", bind));
+  CHECK(parseAction("workspace-set-layout deck", bind));
+  CHECK(parseAction("workspace-set-layout toggle scrolling deck", bind));
+  CHECK(!parseAction("workspace-arrange deck", bind));
   CHECK(!parseAction("workspace-arrange stacking", bind));
   CHECK(!parseAction("workspace-arrange spiral", bind));
   CHECK(!parseAction("workspace-arrange Master", bind));
@@ -1239,7 +1242,7 @@ UMBRIEL_TEST(everyAdvertisedActionParsesWithItsDeclaredArgument) {
     case ActionArgKind::FractionDelta:
       return "<delta>";
     case ActionArgKind::LayoutMode:
-      return "<scrolling|dwindle|master|stacking|toggle [mode1 mode2 ...]>";
+      return "<scrolling|dwindle|master|stacking|deck|toggle [mode1 mode2 ...]>";
     case ActionArgKind::ArrangeLayout:
       return "<scrolling|dwindle|master>";
     case ActionArgKind::WindowRegion:

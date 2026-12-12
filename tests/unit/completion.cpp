@@ -178,6 +178,7 @@ UMBRIEL_TEST(argumentVocabularyParsesThroughTheGrammar) {
 
   const std::vector<std::string> modes = complete({"msg", "workspace-set-layout", ""}, values);
   CHECK(contains(modes, "toggle"));
+  CHECK(contains(modes, "deck"));
   checkAllParse("workspace-set-layout", modes);
 
   const std::vector<std::string> anchors = complete({"msg", "window-move-to", ""}, values);
@@ -189,8 +190,9 @@ UMBRIEL_TEST(argumentVocabularyParsesThroughTheGrammar) {
   checkAllParse("session-quit", quit);
 
   const std::vector<std::string> arrangements = complete({"msg", "workspace-arrange", ""}, values);
-  CHECK_EQ(arrangements.size(), umbriel::layoutModes().size() - 1);
+  CHECK_EQ(arrangements.size(), umbriel::layoutModes().size() - 2);
   CHECK(!contains(arrangements, "stacking"));
+  CHECK(!contains(arrangements, "deck"));
   checkAllParse("workspace-arrange", arrangements);
 }
 

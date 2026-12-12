@@ -36,7 +36,8 @@ namespace umbriel {
         ColumnTabs tabs;
       };
 
-      LayoutMode mode() const override { return LayoutMode::Scrolling; }
+      LayoutMode layoutMode = LayoutMode::Scrolling;
+      LayoutMode mode() const override { return layoutMode; }
       size_t memberCount() const override { return members; }
 
       std::vector<SavedColumn> columns;
@@ -325,6 +326,7 @@ namespace umbriel {
 
   LayoutCapture ScrollingLayout::captureStateForViewport(int viewportPrimary) const {
     auto snapshot = std::make_shared<ScrollingSnapshot>();
+    snapshot->layoutMode = mode();
     LayoutCapture capture{.snapshot = snapshot, .members = {}};
     snapshot->columns.reserve(m_columns.size());
     for (size_t columnIndex = 0; columnIndex < m_columns.size(); ++columnIndex) {
@@ -355,6 +357,9 @@ namespace umbriel {
       snapshot->columns.push_back(std::move(saved));
     }
     snapshot->members = capture.members.size();
+    if (mode() == LayoutMode::Deck) {
+      saveMaximized(*snapshot, capture.members);
+    }
     snapshot->scroll = m_scroll;
     snapshot->centeredRest = m_centeredRest;
     snapshot->viewportPrimary = viewportPrimary;
@@ -370,7 +375,7 @@ namespace umbriel {
     m_pendingViewportAnchor = nullptr;
     m_pendingViewportComplete = false;
     const auto* snapshot = dynamic_cast<const ScrollingSnapshot*>(&base);
-    if (snapshot == nullptr || !m_columns.empty()) {
+    if (snapshot == nullptr || base.mode() != mode() || !m_columns.empty()) {
       return false;
     }
     const std::optional<std::vector<View*>> resolved = resolveLayoutMembers(snapshot->memberCount(), members);
@@ -378,6 +383,9 @@ namespace umbriel {
       return false;
     }
 
+    if (mode() == LayoutMode::Deck) {
+      restoreMaximized(base, members);
+    }
     m_pendingViewportSnapshot = base.mode() == LayoutMode::Scrolling ? &base : nullptr;
     m_pendingViewportAnchor = nullptr;
     m_pendingViewportCenterFraction = 0.5;
@@ -602,9 +610,10 @@ namespace umbriel {
     }
     const int index = std::clamp(columnIndex, 0, static_cast<int>(m_columns.size()));
     Column column;
-    column.widthFrac = m_config->scrolling.defaultExtentFraction.value_or(0.5);
+    const bool deck = mode() == LayoutMode::Deck;
+    column.widthFrac = deck ? 1.0 : m_config->scrolling.defaultExtentFraction.value_or(0.5);
     insertRow(column, 0, view, 1.0, 0.0);
-    if (opensTabbed()) {
+    if (!deck && opensTabbed()) {
       column.tabs.form(0, 1, 0);
     }
     m_columns.insert(m_columns.begin() + index, std::move(column));

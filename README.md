@@ -13,7 +13,7 @@
 
 # Umbriel
 
-A Wayland compositor designed for daily use, with scrolling, dwindle, master, and stacking layouts, per-output workspaces, window rules, blur, shadows, and fluid animations.
+A Wayland compositor designed for daily use, with scrolling, dwindle, master, stacking, and deck layouts, per-output workspaces, window rules, blur, shadows, and fluid animations.
 
 It runs independently and pairs with [Noctalia](https://github.com/noctalia-dev/noctalia), which provides a first-class desktop shell on top. Under the hood: C++23, [wlroots](https://gitlab.freedesktop.org/wlroots/wlroots), and `umbrielfx`, an in-tree hard fork of [SceneFX](https://github.com/wlrfx/scenefx).
 
@@ -27,7 +27,7 @@ To understand the values and philosophy guiding the project, read our [ethos](ht
 
 ## Features
 
-- **Layouts:** [scrolling](docs/user/layout-scrolling.md), [dwindle](docs/user/layout-dwindle.md), [master](docs/user/layout-master.md), and [stacking](docs/user/layout-stacking.md) per workspace, with [tab groups](docs/user/tab-groups.md), [scratchpads](docs/user/scratchpad.md), and mouse-driven resizing and reordering
+- **Layouts:** [scrolling](docs/user/layout-scrolling.md), [dwindle](docs/user/layout-dwindle.md), [master](docs/user/layout-master.md), [stacking](docs/user/layout-stacking.md), and [deck](docs/user/layout-deck.md) per workspace, with [tab groups](docs/user/tab-groups.md), [scratchpads](docs/user/scratchpad.md), and mouse-driven resizing and reordering
 - **Workspaces and outputs:** independent workspaces per output, hotplug restoration, fractional scaling, and [virtual outputs](docs/user/outputs.md#virtual-outputs) for [game streaming](docs/user/streaming.md)
 - **Windows:** [window rules](docs/user/window-rules.md), [layer rules](docs/user/layer-rules.md), optional [title bars](docs/user/title-bars.md), [stacking drop zones](docs/user/layout-stacking.md#drop-zones-and-region-placement), and an animated overview
 - **Visuals:** blur, shadows, rounded corners, double borders, animations, and [GLSL effect presets](docs/user/effects.md)

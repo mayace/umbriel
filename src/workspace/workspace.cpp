@@ -5,6 +5,7 @@
 #include "core/log.h"
 #include "input/cursor.h"
 #include "input/seat.h"
+#include "layout/deck.h"
 #include "layout/dwindle.h"
 #include "layout/master.h"
 #include "layout/scrolling.h"
@@ -886,6 +887,13 @@ namespace umbriel {
       kLog.error("failed to restore layout preview");
       return nullptr;
     }
+    if (m_layoutMode == LayoutMode::Deck) {
+      auto& deck = static_cast<DeckLayout&>(*preview);
+      deck.select(m_focusedView);
+      if (m_group != nullptr && m_group->output() != nullptr) {
+        deck.setOutputWidth(m_group->output()->layoutBox().width);
+      }
+    }
     return preview;
   }
 
@@ -1533,6 +1541,12 @@ namespace umbriel {
         && m_focusedView->layoutFullscreen()
         && !wlr_box_equal(&usable, &m_lastArrangeUsable)) {
       ensureFocusedVisible();
+    }
+    if (m_layoutMode == LayoutMode::Deck) {
+      auto& deck = static_cast<DeckLayout&>(*m_layout);
+      deck.select(m_focusedView);
+      deck.setOutputWidth(output->layoutBox().width);
+      animate = false;
     }
     m_layout->arrange(applyLayoutStruts(usable, m_layoutConfig.struts));
     // Tab visibility follows the layout on hidden workspaces too, so a workspace always comes back showing the right
@@ -2380,6 +2394,10 @@ namespace umbriel {
     } else {
       target.x = usable.x;
       target.y = usable.y;
+      const Layout& source = layout != nullptr ? *layout : *m_layout;
+      if (source.mode() == LayoutMode::Deck) {
+        target.x += static_cast<const DeckLayout&>(source).offset(view);
+      }
     }
     target.width = usable.width;
     target.height = usable.height;
@@ -2393,6 +2411,10 @@ namespace umbriel {
     }
     wlr_output_layout_get_box(m_group->server()->outputLayout(), m_group->output()->wlr(), &outputBox);
     const Layout& source = layout != nullptr ? *layout : *m_layout;
+    if (source.mode() == LayoutMode::Deck && source.columnOf(view) >= 0) {
+      outputBox.x += static_cast<const DeckLayout&>(source).offset(view);
+      return outputBox;
+    }
     const auto* scrolling =
         source.mode() == LayoutMode::Scrolling ? static_cast<const ScrollingLayout*>(&source) : nullptr;
     const int column = source.columnOf(view);
@@ -2565,6 +2587,11 @@ namespace umbriel {
       }
       return nullptr;
     };
+    if (m_layoutMode == LayoutMode::Deck && columnIndex + 1 < static_cast<int>(columns.size())) {
+      if (View* next = columns[static_cast<size_t>(columnIndex + 1)].views.front(); mappedCandidate(next)) {
+        return next;
+      }
+    }
     // Keep geometric column proximity, but preserve focus memory within that column. Row order is placement, not
     // history: closing a temporary neighboring column should return to the row the user was working in.
     for (int targetColumn = columnIndex - 1; targetColumn >= 0; --targetColumn) {
@@ -2830,6 +2857,9 @@ namespace umbriel {
     }
     if (scrollingVertical()) {
       return moveWithinLane(direction);
+    }
+    if (m_layoutMode == LayoutMode::Deck) {
+      return moveLaneAlongStrip(direction);
     }
     return expelFocused(direction) || consumeFocused(direction);
   }
@@ -3517,9 +3547,16 @@ namespace umbriel {
       }
     }
     std::vector<View*> tiledViews;
-    for (View* view : m_views) {
-      if (m_layout != nullptr && m_layout->columnOf(view) >= 0) {
-        tiledViews.push_back(view);
+    if (m_layout != nullptr && (m_layoutMode == LayoutMode::Deck || m_layoutConfig.mode == LayoutMode::Deck)) {
+      // Membership order does not reflect reordering. Preserve the strip order across Deck switches.
+      for (const Column& column : m_layout->columns()) {
+        tiledViews.insert(tiledViews.end(), column.views.begin(), column.views.end());
+      }
+    } else {
+      for (View* view : m_views) {
+        if (m_layout != nullptr && m_layout->columnOf(view) >= 0) {
+          tiledViews.push_back(view);
+        }
       }
     }
     if (m_layoutConfig.mode == LayoutMode::Stacking) {

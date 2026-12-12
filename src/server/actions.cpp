@@ -1802,7 +1802,7 @@ namespace umbriel {
         return true;
       }
       static constexpr std::array kFullCycle{
-          LayoutMode::Scrolling, LayoutMode::Dwindle, LayoutMode::Master, LayoutMode::Stacking
+          LayoutMode::Scrolling, LayoutMode::Dwindle, LayoutMode::Master, LayoutMode::Stacking, LayoutMode::Deck
       };
       const std::span<const LayoutMode> cycle = arg->toggleSequence.empty()
           ? std::span<const LayoutMode>(kFullCycle)
@@ -1830,7 +1830,7 @@ namespace umbriel {
         return reject(error, "workspace-arrange requires the stacking layout");
       }
       const auto* arg = payloadIf<ArrangeLayoutArg>(bind);
-      if (arg == nullptr || arg->mode == LayoutMode::Stacking) {
+      if (arg == nullptr || arg->mode == LayoutMode::Stacking || arg->mode == LayoutMode::Deck) {
         return reject(error, "workspace-arrange requires scrolling, dwindle, or master");
       }
 

@@ -676,7 +676,7 @@ namespace umbriel {
         {"workspace-return-home", "[<name> | --index <1-64> [--output <output>] | --all]",
          "Return a moved workspace to its home output", KeybindAction::WorkspaceReturnHome,
          ActionArgKind::WorkspaceReturnHome},
-        {"workspace-set-layout", "<scrolling|dwindle|master|stacking|toggle [mode1 mode2 ...]>",
+        {"workspace-set-layout", "<scrolling|dwindle|master|stacking|deck|toggle [mode1 mode2 ...]>",
          "Set the active workspace's layout mode", KeybindAction::WorkspaceSetLayout, ActionArgKind::LayoutMode},
         {"workspace-swap", "<name> | --index <1-64> [--output <output>]",
          "Swap the active workspace's windows with the selected one", KeybindAction::WorkspaceSwap,
@@ -713,7 +713,7 @@ namespace umbriel {
 
   std::optional<LayoutMode> layoutModeNamed(std::string_view name) {
     for (const LayoutMode mode :
-         {LayoutMode::Scrolling, LayoutMode::Dwindle, LayoutMode::Master, LayoutMode::Stacking}) {
+         {LayoutMode::Scrolling, LayoutMode::Dwindle, LayoutMode::Master, LayoutMode::Stacking, LayoutMode::Deck}) {
       if (name == layoutModeName(mode)) {
         return mode;
       }
@@ -731,6 +731,8 @@ namespace umbriel {
       return "master";
     case LayoutMode::Stacking:
       return "stacking";
+    case LayoutMode::Deck:
+      return "deck";
     }
     return "scrolling";
   }
@@ -1125,7 +1127,7 @@ namespace umbriel {
       case ActionArgKind::ArrangeLayout: {
         const auto word = singleWord(words);
         const auto mode = word ? layoutModeNamed(*word) : std::nullopt;
-        if (!mode || *mode == LayoutMode::Stacking) {
+        if (!mode || *mode == LayoutMode::Stacking || *mode == LayoutMode::Deck) {
           return std::nullopt;
         }
         return ArrangeLayoutArg{.mode = *mode};

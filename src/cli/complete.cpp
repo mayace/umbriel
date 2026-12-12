@@ -477,7 +477,7 @@ namespace umbriel {
         // `workspace-arrange` arranges stacking windows, so `stacking` is not a template it accepts.
         if (index == 0) {
           for (const std::string_view name : registry::choiceNames(layoutModes())) {
-            if (name != layoutModeName(LayoutMode::Stacking)) {
+            if (name != layoutModeName(LayoutMode::Stacking) && name != layoutModeName(LayoutMode::Deck)) {
               emit(name, "layout template");
             }
           }
