@@ -1030,7 +1030,18 @@ namespace umbriel {
 
     double lx = 0;
     double ly = 0;
-    wlr_cursor_absolute_to_layout_coords(m_cursor, &event->pointer->base, event->x, event->y, &lx, &ly);
+    const char* name = event->pointer->output_name;
+    const Output* nested =
+        name != nullptr && wlr_input_device_is_wl(&event->pointer->base) ? m_server->outputFromName(name) : nullptr;
+    if (nested != nullptr) {
+      // During a host grab, motion stays relative to the original window even outside it.
+      // Translate without mapping the device: an output constraint would stop drags at the edge.
+      const wlr_box box = nested->layoutBox();
+      lx = box.x + event->x * box.width;
+      ly = box.y + event->y * box.height;
+    } else {
+      wlr_cursor_absolute_to_layout_coords(m_cursor, &event->pointer->base, event->x, event->y, &lx, &ly);
+    }
 
     if (InputCapture* capture = m_server->inputCapture(); capture != nullptr) {
       if (m_server->physicalInputDevice(&event->pointer->base)) {
