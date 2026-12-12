@@ -292,6 +292,9 @@ namespace umbriel {
       if (closePressed && (closeHit || button == BTN_MIDDLE)) {
         card->view->requestClose();
       } else if (!closePressed && !closeHit && button == BTN_LEFT) {
+        if (m_deck && expandDeckGroup(card)) {
+          return true;
+        }
         closeToWorkspace(card->view->workspace(), card->view, true);
       }
     } else if (backgroundPressed && hit == nullptr && button == BTN_LEFT) {
@@ -340,6 +343,9 @@ namespace umbriel {
     }
     if (keysym == XKB_KEY_Return || keysym == XKB_KEY_KP_Enter) {
       if (m_spreadSelected != nullptr) {
+        if (m_deck && expandDeckGroup(findCard(m_spreadSelected))) {
+          return true;
+        }
         closeToWorkspace(m_spreadSelected->workspace(), m_spreadSelected, true);
       } else {
         close();
@@ -348,6 +354,13 @@ namespace umbriel {
     }
     if (keysym == XKB_KEY_Delete) {
       if (m_spreadSelected != nullptr) {
+        // A collapsed application is not an unambiguous close target.
+        if (m_deck) {
+          const Card* card = findCard(m_spreadSelected);
+          if (card && card->deckGroupSize > 1) {
+            return true;
+          }
+        }
         m_spreadSelected->requestClose();
       }
       return true;

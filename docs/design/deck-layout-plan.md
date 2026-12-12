@@ -100,10 +100,21 @@ caption_position = "inside"
 
 `Ctrl+S` or `/` starts case-insensitive substring search over titles and app IDs. H/J/K/L and digits type text; Backspace edits. Use arrows, Tab/Shift+Tab or repeated Ctrl+S to navigate. Enter confirms a match, Ctrl+G returns to the full selector, and Escape cancels the selector.
 
-#### 5C — Application grouping
+#### 5C — Application grouping (complete)
 
-- [ ] Offer optional grouping by application with window counts and expandable groups.
-- [ ] Keep the default flat list and never change the underlying Deck order.
+- [x] Offer optional grouping by application with window counts and expandable groups.
+- [x] Keep the default flat list and never change the underlying Deck order.
+
+`[overview.deck].group_by_app` defaults to `false`. Group exact nonempty app IDs in first-occurrence order. Enter, click or a number opens a counted group; Backspace returns to the grouped list. Search includes all individual tiles, even from inside a group. Escape cancels the selector.
+
+#### 5D — Independent window count color (complete)
+
+- [x] Use `[colors.overview].deck_count` (default `"#a6e3a1"`) for the `×N` count, independently of `badge` and number visibility.
+- [x] Verify default and custom colors with visible and hidden shortcuts.
+
+#### 5E — Configurable Deck keybindings
+
+- [ ] Allow remapping selector keys while retaining existing defaults and keeping search input separate from navigation.
 
 ### Phase 6 — Documentation and release readiness (deferred)
 
@@ -131,3 +142,5 @@ Start only when Deck is approved for release. Until then, keep new documentation
 - Phase 4D: 192 Meson tests, 16 harness checks and three temporary Deck probes passed. All 22 headless captures matched their pre-refactor checksums. See `docs/design/deck-maintenance.md` for the sync procedure. Shared lifecycle hooks still need review after upstream changes.
 - Phase 5A: 192 Meson tests and six overview checks passed, including `overview/deck_numbers`. An 11-tile headless probe confirmed badges `1`–`9`, `0`, no badge on the eleventh preview, and matching captures when badges were hidden or shortcuts disabled. Deck numbering is independent of global overview shortcuts.
 - Phase 5B: 192 Meson tests and 19 harness checks passed, including `overview/deck_search`. A frozen-clock probe verified focus, final tile visibility and scrolling order after reversing a jump and cancelling search in all three animation modes.
+- Phase 5C: 20 harness checks passed, including `overview/deck_groups`. A temporary probe verified click expansion, cancellation, final tile visibility and scrolling order for all three animation modes. All 192 Meson tests passed with the installed data directory masked; otherwise the missing-config test finds the packaged config.
+- Phase 5D: 192 isolated Meson tests and 20 harness checks passed. Headless captures confirmed independent shortcut and count colors, including count-only badges. Rechecked all three animation modes.

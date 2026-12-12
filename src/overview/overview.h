@@ -292,6 +292,7 @@ namespace umbriel {
       std::array<float, 4> badgeBackground{};
       std::string shortcut;
       size_t shortcutMatched = 0;
+      size_t deckGroupSize = 1;
       SpreadCard spread;
       CardControls controls;
       // The card's miniature copies, under the owner's `stripMinis` and clipped to its workspace's strip tile.
@@ -496,6 +497,8 @@ namespace umbriel {
     static bool hasDeckTiles(const Workspace* workspace);
     Output* deckOutput() const;
     void refreshDeckLayout();
+    void groupDeckCards();
+    bool expandDeckGroup(Card* card);
     bool handleDeckKey(uint32_t keysym);
     void updateDeckQuery(std::optional<std::string> query);
     void renderDeckPrompt(OutputState& state, int x, int y, int width, int height);
@@ -598,6 +601,7 @@ namespace umbriel {
     bool m_spread = false;
     bool m_deck = false; // Local spread over the visible Deck workspace.
     std::unique_ptr<DeckIcons> m_deckIcons;
+    std::string m_deckGroup;                // Expanded app ID; search temporarily shows all matching tiles.
     std::optional<std::string> m_deckQuery; // Empty string means search is active without a filter.
     bool m_spreadLayoutDirty = true;
     bool m_spreadClosePressed = false;

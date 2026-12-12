@@ -1945,11 +1945,16 @@ namespace umbriel {
     const std::string_view shortcut(card.shortcut);
     const auto& colors = config().colors;
     const std::array<float, 4>& badgeColor = colors.overview.badge;
-    card.badgeBackground = keycapBackgroundColor(colors.background, badgeColor);
+    // Deck groups use the two spans for the shortcut and count instead of a typed prefix and remainder.
+    const bool grouped = m_deck && card.deckGroupSize > 1;
+    const size_t split = grouped ? std::min(shortcut.find("×"), shortcut.size()) : matched;
+    const auto& prefixColor = grouped ? badgeColor : colors.textPrimary;
+    const auto& suffixColor = grouped ? colors.overview.deckCount : badgeColor;
+    card.badgeBackground = keycapBackgroundColor(colors.background, split == 0 ? suffixColor : badgeColor);
     const std::string markup = std::format(
         "<span foreground='{}' weight='bold'>{}</span><span foreground='{}' weight='bold'>{}</span>",
-        rgbaHex(colors.textPrimary), escapeMarkup(shortcut.substr(0, matched)), rgbaHex(badgeColor),
-        escapeMarkup(shortcut.substr(matched))
+        rgbaHex(prefixColor), escapeMarkup(shortcut.substr(0, split)), rgbaHex(suffixColor),
+        escapeMarkup(shortcut.substr(split))
     );
     TextBufferResult rendered = renderTextBuffer({
         .markup = markup,
@@ -2688,6 +2693,7 @@ namespace umbriel {
     m_spread = false;
     m_deck = false;
     m_deckQuery.reset();
+    m_deckGroup.clear();
     m_spreadOutput = nullptr;
     m_spreadSelected = nullptr;
     m_spreadOrder.clear();

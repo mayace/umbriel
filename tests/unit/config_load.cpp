@@ -1298,6 +1298,7 @@ corner_radius = 8
 background_opacity = 0.5
 position = "bottom"
 max_columns = 2
+group_by_app = true
 numbered_shortcuts = false
 show_numbers = false
 show_icons = true
@@ -1312,6 +1313,7 @@ caption_position = "below"
   CHECK(deck.previewWidth == 320 && deck.gap == 0 && deck.cornerRadius == 8);
   CHECK(deck.backgroundOpacity == 0.5 && deck.position == Deck::Position::Bottom);
   CHECK(deck.maxColumns == 2 && deck.iconSize == 32);
+  CHECK(deck.groupByApp);
   CHECK(!deck.numberedShortcuts && !deck.showNumbers);
   CHECK(deck.showIcons == true && deck.showTitles == false);
   CHECK(deck.captionPosition == Deck::Caption::Below);
@@ -1319,6 +1321,7 @@ caption_position = "below"
   file.write("[overview]\ntitles = false\n");
   CHECK(store.reload().success);
   CHECK(store.config().overview.deck == Deck{});
+  CHECK(!store.config().overview.deck.groupByApp);
   CHECK(store.config().overview.deck.numberedShortcuts && store.config().overview.deck.showNumbers);
 }
 
@@ -1600,7 +1603,7 @@ UMBRIEL_TEST(colorsSectionOwnsEveryColor) {
       "[colors]\ninsert_hint = \"#11223344\"\nbackdrop = \"#55667788\"\nshadow = \"#99AABBCC\"\n"
       "[colors.border]\nfocused = \"#01020304\"\nunfocused = \"#05060708\"\nouter = \"#11121314\"\n"
       "[colors.overview]\nbackground_tint = \"#15161718\"\nworkspace_background = \"#191A1B1C\"\n"
-      "badge = \"#12345678\"\n"
+      "badge = \"#12345678\"\ndeck_count = \"#ABCDEF90\"\n"
   );
   CHECK(store.reload().success);
   const auto& colors = store.config().colors;
@@ -1614,6 +1617,8 @@ UMBRIEL_TEST(colorsSectionOwnsEveryColor) {
   CHECK_EQ(colors.overview.workspaceBackground[2], 27.0F / 255.0F);
   CHECK_EQ(colors.overview.badge[0], 18.0F / 255.0F);
   CHECK_EQ(colors.overview.badge[3], 120.0F / 255.0F);
+  CHECK_EQ(colors.overview.deckCount[0], 171.0F / 255.0F);
+  CHECK_EQ(colors.overview.deckCount[3], 144.0F / 255.0F);
 }
 
 // Per-window border colors override the global [colors.border] defaults and are read from window rules.

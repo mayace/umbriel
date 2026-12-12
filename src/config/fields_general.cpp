@@ -59,6 +59,7 @@ namespace umbriel {
           color("background_tint", &C::Overview::backgroundTint),
           color("workspace_background", &C::Overview::workspaceBackground),
           color("badge", &C::Overview::badge),
+          color("deck_count", &C::Overview::deckCount),
       };
       static const registry::Fields<C::TabBar> tabBar{
           color("background", &C::TabBar::background),
@@ -263,6 +264,7 @@ namespace umbriel {
                {"right", D::Position::Right}}
           ),
           registry::integer("max_columns", 1, 1024, &D::maxColumns),
+          boolean("group_by_app", &D::groupByApp),
           boolean("numbered_shortcuts", &D::numberedShortcuts),
           boolean("show_numbers", &D::showNumbers),
           boolean("show_icons", &D::showIcons),

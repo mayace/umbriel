@@ -936,6 +936,7 @@ namespace umbriel {
         // Rounded background behind each workspace; alpha controls opacity.
         std::array<float, 4> workspaceBackground{0.0F, 0.0F, 0.0F, 0.2666667F};
         std::array<float, 4> badge{0.4784314F, 0.6392157F, 1.0F, 1.0F};
+        std::array<float, 4> deckCount{0.6509804F, 0.8901961F, 0.6313726F, 1.0F};
         bool operator==(const Overview&) const = default;
       } overview;
 
@@ -1276,6 +1277,7 @@ namespace umbriel {
         double backgroundOpacity = 0.94;
         Position position = Position::Center;
         std::optional<int> maxColumns;
+        bool groupByApp = false;
         bool numberedShortcuts = true;
         bool showNumbers = true;
         // Omitted flags inherit overview.titles independently.

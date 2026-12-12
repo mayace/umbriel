@@ -16,11 +16,17 @@
 #include <format>
 #include <glib.h>
 #include <string_view>
+#include <unordered_map>
 #include <xkbcommon/xkbcommon.h>
 
 namespace umbriel {
   namespace {
     constexpr std::string_view kDeckNumbers = "1234567890";
+
+    std::string_view deckAppId(const View& view) {
+      const char* id = view.appId();
+      return id && g_utf8_validate(id, -1, nullptr) ? id : "";
+    }
 
     std::string folded(const char* text) {
       if (!text || !g_utf8_validate(text, -1, nullptr)) {
@@ -97,6 +103,12 @@ namespace umbriel {
       }
       return handleSpreadKey(keysym);
     }
+    if (keysym == XKB_KEY_BackSpace && !m_deckGroup.empty()) {
+      m_deckGroup.clear();
+      m_spreadLayoutDirty = true;
+      applyProgress();
+      return true;
+    }
     if (keysym == XKB_KEY_slash) {
       updateDeckQuery(std::string{});
       return true;
@@ -109,8 +121,9 @@ namespace umbriel {
       }
       const size_t index = kDeckNumbers.find(static_cast<char>(digit));
       if (index < m_spreadOrder.size()) {
-        View* view = m_spreadOrder[index]->view;
-        if (view->mapped()) {
+        Card* card = m_spreadOrder[index];
+        View* view = card->view;
+        if (view->mapped() && !expandDeckGroup(card)) {
           closeToWorkspace(view->workspace(), view, true);
         }
       }
@@ -193,15 +206,14 @@ namespace umbriel {
       wlr_scene_node_destroy(&state.deckPrompt->node);
       state.deckPrompt = nullptr;
     }
-    if (!m_deckQuery || width <= 0 || height <= 0) {
+    if (width <= 0 || height <= 0) {
       return;
     }
-    const auto label = m_spreadOrder.empty() ? "No matches" : "I-search";
+    const auto content = m_deckQuery
+        ? std::format("<b>{}:</b> {}▏", m_spreadOrder.empty() ? "No matches" : "I-search", escapeMarkup(*m_deckQuery))
+        : std::format("<b>{}</b> · {}", escapeMarkup(m_deckGroup), m_spreadOrder.size());
     auto text = renderTextBuffer({
-        .markup = std::format(
-            "<span foreground='{}'><b>{}:</b> {}▏</span>", rgbaHex(config().colors.textPrimary), label,
-            escapeMarkup(*m_deckQuery)
-        ),
+        .markup = std::format("<span foreground='{}'>{}</span>", rgbaHex(config().colors.textPrimary), content),
         .font = config().appearance.titleBar.font,
         .maxWidth = width,
         .padding = 0,
@@ -223,6 +235,51 @@ namespace umbriel {
     }
   }
 
+  bool Overview::expandDeckGroup(Card* card) {
+    if (!card || card->deckGroupSize < 2) {
+      return false;
+    }
+    m_deckGroup = deckAppId(*card->view);
+    m_spreadSelected = card->view;
+    m_spreadLayoutDirty = true;
+    applyProgress();
+    return true;
+  }
+
+  void Overview::groupDeckCards() {
+    if (!m_deckGroup.empty()) {
+      const auto member = [this](const Card* card) { return deckAppId(*card->view) == m_deckGroup; };
+      if (std::ranges::any_of(m_spreadOrder, member)) {
+        std::erase_if(m_spreadOrder, [&](const Card* card) { return !member(card); });
+        return;
+      }
+      m_deckGroup.clear(); // The last member closed while expanded.
+    }
+
+    // Reserve the first occurrence's slot. Use the selected member as the preview without moving that slot.
+    std::unordered_map<std::string_view, size_t> slots;
+    std::vector<Card*> groups;
+    for (Card* card : m_spreadOrder) {
+      const auto id = deckAppId(*card->view);
+      if (id.empty()) {
+        groups.push_back(card);
+        continue;
+      }
+      const auto [slot, first] = slots.try_emplace(id, groups.size());
+      if (first) {
+        groups.push_back(card);
+        continue;
+      }
+      Card*& preview = groups[slot->second];
+      ++preview->deckGroupSize;
+      if (card->view == m_spreadSelected) {
+        card->deckGroupSize = preview->deckGroupSize;
+        preview = card;
+      }
+    }
+    m_spreadOrder = std::move(groups);
+  }
+
   void Overview::refreshDeckLayout() {
     m_spreadLayoutDirty = false;
     m_spreadOrder.clear();
@@ -233,6 +290,7 @@ namespace umbriel {
     Workspace* workspace = state->output->workspaceGroup()->active();
     for (const auto& card : state->cards) {
       card->spread.included = false;
+      card->deckGroupSize = 1;
     }
     const auto query = m_deckQuery ? folded(m_deckQuery->c_str()) : std::string{};
     // Stacking order and focus history must not affect the order of the selector.
@@ -244,10 +302,17 @@ namespace umbriel {
               && !folded(card->view->appId()).contains(query)) {
             continue;
           }
-          card->spread.included = true;
           m_spreadOrder.push_back(card);
         }
       }
+    }
+    if (!config().overview.deck.groupByApp) {
+      m_deckGroup.clear();
+    } else if (!deckSearching()) {
+      groupDeckCards();
+    }
+    for (Card* card : m_spreadOrder) {
+      card->spread.included = true;
     }
     const size_t count = m_spreadOrder.size();
     wlr_scene_rect* panel = state->backgroundTint;
@@ -269,7 +334,7 @@ namespace umbriel {
     m_spreadColumns = std::max<size_t>(1, std::min(count, columns));
     const double rows = static_cast<double>((count + m_spreadColumns - 1) / m_spreadColumns);
     const double width = std::min<double>(deck.previewWidth, 0.88 * area.width / static_cast<double>(m_spreadColumns));
-    const double promptHeight = deckSearching() ? std::min(36.0, area.height * 0.2) : 0.0;
+    const double promptHeight = deckSearching() || !m_deckGroup.empty() ? std::min(36.0, area.height * 0.2) : 0.0;
     const double rowLimit = (0.75 * area.height - promptHeight) / std::max(1.0, rows);
     // Keep at least half of a crowded row for the live preview.
     m_deckCaptionSpace = deckCaptionSpace();
@@ -309,9 +374,13 @@ namespace umbriel {
     for (size_t i = 0; i < count; ++i) {
       // Numbers belong to positions, not windows. Reassign on every grid change, even a pure reorder.
       Card& card = *m_spreadOrder[i];
-      const auto label = !deckSearching() && deck.numberedShortcuts && deck.showNumbers && i < kDeckNumbers.size()
-          ? kDeckNumbers.substr(i, 1)
-          : std::string_view{};
+      std::string label;
+      if (!deckSearching() && deck.numberedShortcuts && deck.showNumbers && i < kDeckNumbers.size()) {
+        label = kDeckNumbers[i];
+      }
+      if (card.deckGroupSize > 1) {
+        label += std::format("{}×{}", label.empty() ? "" : "  ", card.deckGroupSize);
+      }
       if (card.shortcut != label) {
         card.shortcut = label;
         renderCardShortcut(card);

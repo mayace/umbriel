@@ -88,6 +88,7 @@ namespace umbriel {
                     {"background_tint", rgbaHex(colors.overview.backgroundTint)},
                     {"workspace_background", rgbaHex(colors.overview.workspaceBackground)},
                     {"badge", rgbaHex(colors.overview.badge)},
+                    {"deck_count", rgbaHex(colors.overview.deckCount)},
                 }},
                {"corner_radius", current.appearance.cornerRadius},
            }},
