@@ -28,7 +28,7 @@ With a debug build configured from the repository root:
 ```sh
 meson compile -C build-debug
 meson test -C build-debug --print-errorlogs
-tests/harness/check.sh build-debug/umbriel layout/stacking_mode overview/deck_numbers overview/deck_search overview/deck_groups overview/deck_keybinds \
+tests/harness/check.sh build-debug/umbriel drag/deck_swap layout/stacking_mode overview/deck_numbers overview/deck_search overview/deck_groups overview/deck_keybinds \
   overview/shortcut_keys overview/spread overview/keybind_actions \
   protocol/xdg_toplevel_icon protocol/xwayland_toplevel_icon animation/tiled animation/fullscreen_open_center
 ```

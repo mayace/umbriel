@@ -44,6 +44,8 @@ namespace umbriel {
     View* view = nullptr;
     uint32_t edge = 0;
     wlr_box hintBox{};
+    // Cursor-only Deck exchange; revalidate the previewed view before committing.
+    bool deckSwap = false;
   };
 
   // `worldX`/`worldY` are layout coordinates. The normal cursor path clips the hint to the output's usable area and

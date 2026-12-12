@@ -8,6 +8,7 @@ extern "C" {
 
 #include <cstdint>
 
+struct wlr_scene_buffer;
 struct wlr_scene_rect;
 struct wlr_scene_tree;
 
@@ -27,7 +28,7 @@ namespace umbriel {
     HintRect& operator=(const HintRect&) = delete;
 
     // `box` in parent-tree coordinates. A zero-sized box hides the hint.
-    void show(Output* output, const wlr_box& box, int cornerRadius);
+    void show(Output* output, const wlr_box& box, int cornerRadius, bool swap = false);
     void hideImmediate();
     AnimationPhase animationPhase() const override { return AnimationPhase::Overlays; }
     bool tickAnimations(double nowMsec) override;
@@ -44,6 +45,7 @@ namespace umbriel {
     wlr_scene_tree* m_parent = nullptr;
     wlr_scene_tree* m_tree = nullptr;
     wlr_scene_rect* m_rect = nullptr;
+    wlr_scene_buffer* m_swapIcon = nullptr;
     Output* m_output = nullptr;
     AnimatedValue m_alpha;
     AnimatedValue m_x;

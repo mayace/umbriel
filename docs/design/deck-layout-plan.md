@@ -136,6 +136,11 @@ close_window = ["Delete"]
 shortcut_keys = "1234567890"
 ```
 
+### Cross-output center drop (MVP)
+
+- [x] Direct cursor drags between Deck outputs exchange ordinary tiles in the center 40% × 40% of the destination tile. Keep normal edge and overview drops. No new settings. See `drag/deck_swap` for regression coverage.
+- [ ] Verify on a desktop with two outputs.
+
 ### Phase 6 — Documentation and release readiness (deferred)
 
 Start only when Deck is approved for release. Until then, keep new documentation in this plan and the [maintenance note](deck-maintenance.md).

@@ -42,6 +42,42 @@ namespace umbriel {
       return output != nullptr && output->workspaceGroup() != nullptr ? output->workspaceGroup()->active() : nullptr;
     }
 
+    // Only direct cursor drags opt in. Overview drops keep their normal insertion targets.
+    std::optional<DropTarget> deckSwapTarget(Workspace& target, const View& dragged, double x, double y) {
+      Workspace* source = dragged.workspace();
+      if (target.layoutMode() != LayoutMode::Deck
+          || source == nullptr
+          || source->layoutMode() != LayoutMode::Deck
+          || source->group() == target.group()
+          || !source->active()
+          || source->scratchpad()
+          || !dragged.tiled()
+          || dragged.layoutFullscreen()
+          || dragged.maximizedToEdges()) {
+        return std::nullopt;
+      }
+      View* peer = target.focusedView();
+      if (peer == nullptr
+          || !peer->mapped()
+          || !peer->tiled()
+          || peer->layoutFullscreen()
+          || peer->maximizedToEdges()) {
+        return std::nullopt;
+      }
+      const int column = target.layout().columnOf(peer);
+      if (column < 0) {
+        return std::nullopt;
+      }
+      const wlr_box tile = target.layout().targetBox(peer);
+      const int width = tile.width * 2 / 5;
+      const int height = tile.height * 2 / 5;
+      const wlr_box center{tile.x + (tile.width - width) / 2, tile.y + (tile.height - height) / 2, width, height};
+      if (!wlr_box_contains_point(&center, x, y)) {
+        return std::nullopt;
+      }
+      return DropTarget{.workspace = &target, .column = column, .view = peer, .hintBox = center, .deckSwap = true};
+    }
+
     // How far into a tile its edge can be grabbed, so the edge is easy to hit even with small gaps and borders.
     constexpr int kTiledEdgeInset = 4;
 
@@ -472,8 +508,8 @@ namespace umbriel {
     updateInteractiveCursor(grab.view);
   }
 
-  void Cursor::showMoveHint(Output* output, const wlr_box& box) {
-    m_server->insertHint().show(output, box, config().appearance.cornerRadius);
+  void Cursor::showMoveHint(Output* output, const wlr_box& box, bool swap) {
+    m_server->insertHint().show(output, box, config().appearance.cornerRadius, swap);
     if (View* view = grabbedView(); isDraggingView(view)) {
       view->setDragHintVisible(true);
     }
@@ -514,20 +550,19 @@ namespace umbriel {
     if (workspace == nullptr) {
       return;
     }
-    grab->drop = computeDropTarget(
-        *workspace, m_cursor->x, m_cursor->y, grab->view,
-        DropTargetOptions{
-            .clipHintToUsable = true,
-            .reserveScrollingViewportEdges = true,
-            .endpointGapsOutsideColumns = false,
-        }
-    );
+    const auto swap = grab->sourceColumn >= 0 && grab->sourceWorkspace == grab->view->workspace() && !m_toplevelDrag
+        ? deckSwapTarget(*workspace, *grab->view, m_cursor->x, m_cursor->y)
+        : std::nullopt;
+    grab->drop = swap ? *swap : computeDropTarget(*workspace, m_cursor->x, m_cursor->y, grab->view, {});
     if (grab->drop.hintBox.width > 0 && grab->drop.hintBox.height > 0) {
-      showMoveHint(output, grab->drop.hintBox);
+      showMoveHint(output, grab->drop.hintBox, grab->drop.deckSwap);
     } else {
       hideMoveHint();
     }
-    grab->view->raiseToTop();
+    // The Deck swap hint must stay above the full-size tile being dragged.
+    if (!grab->drop.deckSwap) {
+      grab->view->raiseToTop();
+    }
   }
 
   void Cursor::clearDropZonePreview() {
@@ -718,6 +753,24 @@ namespace umbriel {
       target = view->workspace();
     }
     if (view != nullptr && view->mapped() && target != nullptr) {
+      if (grab->drop.deckSwap) {
+        // Resolve from the live output, never dereference a previewed workspace or view after it disappeared.
+        Output* output =
+            m_server->outputFromWlr(wlr_output_layout_output_at(m_server->outputLayout(), m_cursor->x, m_cursor->y));
+        Workspace* current = dropWorkspace(*m_server, *view, output);
+        const auto swap = current != nullptr && current == target && view->workspace() == grab->sourceWorkspace
+            ? deckSwapTarget(*current, *view, m_cursor->x, m_cursor->y)
+            : std::nullopt;
+        if (!swap || swap->view != grab->drop.view) {
+          resetMode(); // Return the detached tile to its original column.
+          return;
+        }
+        Workspace* source = grab->sourceWorkspace;
+        swap->view->moveToWorkspace(source, /*attachToLayout=*/false);
+        source->layout().insertView(swap->view, grab->sourceColumn);
+        source->setFocusedView(swap->view);
+        grab->drop = *swap;
+      }
       applyDrop(
           *m_server, *view, *target, grab->drop, grab->sourceWidth.has_value() ? &*grab->sourceWidth : nullptr,
           /*animate=*/true
