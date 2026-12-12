@@ -204,6 +204,10 @@ UMBRIEL_TEST(toggleSequenceOffersEachRemainingModeOnce) {
   CHECK_EQ(remaining.size(), umbriel::layoutModes().size() - 1);
   CHECK(!contains(remaining, "master"));
 
+  const auto scopes = complete({"msg", "workspace-set-layout", "toggle", "--"});
+  CHECK(contains(scopes, "--output"));
+  CHECK(contains(scopes, "--global"));
+  CHECK(complete({"msg", "workspace-set-layout", "toggle", "master", "--"}).empty());
   const std::vector<std::string> none = complete({"msg", "workspace-set-layout", "scrolling", ""});
   CHECK(none.empty());
 }

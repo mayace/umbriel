@@ -213,13 +213,13 @@ namespace {
         return name;
       case umbriel::ActionArgKind::LayoutMode:
         if (const auto* arg = umbriel::payloadIf<umbriel::LayoutModeArg>(bind)) {
-          if (arg->mode.has_value()) {
-            return name + " " + std::string(umbriel::layoutModeName(*arg->mode));
-          }
-          std::string label = name + " toggle";
+          std::string label = name + " " + (arg->mode ? std::string(umbriel::layoutModeName(*arg->mode)) : "toggle");
           for (const auto mode : arg->toggleSequence) {
             label += ' ';
             label += umbriel::layoutModeName(mode);
+          }
+          if (arg->scope != umbriel::LayoutScope::Workspace) {
+            label += arg->scope == umbriel::LayoutScope::Output ? " --output" : " --global";
           }
           return label;
         }

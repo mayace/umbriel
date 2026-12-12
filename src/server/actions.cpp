@@ -1793,12 +1793,13 @@ namespace umbriel {
     }
 
     bool actionWorkspaceSetLayout(Server& server, const Keybind& bind, std::string* /*error*/) {
-      Workspace* workspace = windowActionWorkspace(server);
-      if (workspace == nullptr) {
-        return true;
-      }
       const auto* arg = payloadIf<LayoutModeArg>(bind);
       if (arg == nullptr) {
+        return true;
+      }
+      Workspace* workspace =
+          arg->scope == LayoutScope::Workspace ? windowActionWorkspace(server) : activeWorkspace(server);
+      if (workspace == nullptr) {
         return true;
       }
       static constexpr std::array kFullCycle{
@@ -1811,10 +1812,31 @@ namespace umbriel {
       const auto current = std::ranges::find(cycle, workspace->layoutMode());
       const bool wrap = current == cycle.end() || std::next(current) == cycle.end();
       const LayoutMode desired = arg->mode.value_or(wrap ? cycle.front() : *std::next(current));
-      if (desired == workspace->layoutMode()) {
+      // Resolve once so a mixed set of workspaces converges on the same mode.
+      bool changed = false;
+      const auto apply = [&](Workspace* target) {
+        if (target != nullptr && target->layoutMode() != desired) {
+          target->overrideLayoutMode(desired);
+          changed = true;
+        }
+      };
+      if (arg->scope == LayoutScope::Workspace) {
+        apply(workspace);
+      } else {
+        for (const auto& output : server.outputs()) {
+          WorkspaceGroup* group = output->workspaceGroup();
+          if (group == nullptr || (arg->scope == LayoutScope::Output && group != workspace->group())) {
+            continue;
+          }
+          for (size_t i = 0; i < group->workspaceCount(); ++i) {
+            apply(group->workspaceAt(i));
+          }
+        }
+      }
+      if (!changed) {
         return true;
       }
-      workspace->overrideLayoutMode(desired);
+      server.overlays().layoutIndicator().show(server, *workspace);
       // The layout behind an interactive tiled resize is being replaced; drop
       // the stale session, same as the config-reload layout swap.
       server.cursor()->cancelStaleTiledResize();

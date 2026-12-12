@@ -429,6 +429,10 @@ UMBRIEL_TEST(rejectsInvalidTemporaryArrangementLayouts) {
 
 UMBRIEL_TEST(rejectsInvalidLayoutModeActions) {
   Keybind bind;
+  CHECK(!parseAction("workspace-set-layout toggle --global --output", bind));
+  CHECK(!parseAction("workspace-set-layout deck --output --output", bind));
+  CHECK(!parseAction("workspace-set-layout --global", bind));
+  CHECK(!parseAction("workspace-set-layout toggle scrolling --global", bind));
   CHECK(!parseAction("workspace-set-layout spiral", bind));                       // not a known mode
   CHECK(!parseAction("workspace-set-layout ''", bind));                           // empty arg
   CHECK(!parseAction("workspace-set-layout", bind));                              // requires an argument
@@ -1246,7 +1250,7 @@ UMBRIEL_TEST(everyAdvertisedActionParsesWithItsDeclaredArgument) {
     case ActionArgKind::FractionDelta:
       return "<delta>";
     case ActionArgKind::LayoutMode:
-      return "<scrolling|dwindle|master|stacking|deck|toggle [mode1 mode2 ...]>";
+      return "<scrolling|dwindle|master|stacking|deck|toggle [mode1 mode2 ...]> [--output|--global]";
     case ActionArgKind::ArrangeLayout:
       return "<scrolling|dwindle|master>";
     case ActionArgKind::WindowRegion:

@@ -191,7 +191,19 @@ namespace umbriel {
 
     std::optional<KeybindPayload> layoutPayload(Fields& fields) {
       std::string layout;
-      if (!fields.only({"layout", "cycle"}) || !fields.string("layout", true, layout)) {
+      std::string scopeName;
+      if (!fields.only({"layout", "cycle", "scope"})
+          || !fields.string("layout", true, layout)
+          || !fields.string("scope", false, scopeName)) {
+        return std::nullopt;
+      }
+      LayoutModeArg arg;
+      if (scopeName == "output") {
+        arg.scope = LayoutScope::Output;
+      } else if (scopeName == "global") {
+        arg.scope = LayoutScope::Global;
+      } else if (fields.has("scope") && scopeName != "workspace") {
+        fields.fail("scope must be workspace, output or global");
         return std::nullopt;
       }
       if (const auto mode = layoutModeNamed(layout)) {
@@ -199,7 +211,8 @@ namespace umbriel {
           fields.fail(R"("cycle" needs "layout": "toggle")");
           return std::nullopt;
         }
-        return LayoutModeArg{.mode = mode, .toggleSequence = {}};
+        arg.mode = mode;
+        return arg;
       }
       if (layout != kLayoutModeToggleWord) {
         fields.fail(std::format("unknown layout \"{}\"", layout));
@@ -207,7 +220,7 @@ namespace umbriel {
       }
       const nlohmann::json* cycle = fields.raw("cycle");
       if (cycle == nullptr) {
-        return LayoutModeArg{};
+        return arg;
       }
       std::vector<LayoutMode> sequence;
       if (cycle->is_array()) {
@@ -224,7 +237,8 @@ namespace umbriel {
         fields.fail("\"cycle\" must list two or more distinct layouts");
         return std::nullopt;
       }
-      return LayoutModeArg{.mode = std::nullopt, .toggleSequence = std::move(sequence)};
+      arg.toggleSequence = std::move(sequence);
+      return arg;
     }
 
     std::optional<KeybindPayload> payloadFor(const ActionSpec& spec, Fields& fields) {
@@ -548,6 +562,9 @@ namespace umbriel {
           } else if constexpr (std::is_same_v<Arg, WindowIdArg>) {
             putIfSet(request, "window", arg.id);
           } else if constexpr (std::is_same_v<Arg, LayoutModeArg>) {
+            if (arg.scope != LayoutScope::Workspace) {
+              request["scope"] = arg.scope == LayoutScope::Output ? "output" : "global";
+            }
             if (arg.mode) {
               request["layout"] = layoutModeName(*arg.mode);
             } else {

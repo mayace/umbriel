@@ -304,9 +304,11 @@ namespace umbriel {
     std::string id; // empty = the focused window
     bool operator==(const WindowIdArg&) const = default;
   };
+  enum class LayoutScope { Workspace, Output, Global };
   struct LayoutModeArg {
     std::optional<LayoutMode> mode;         // nullopt toggles through toggleSequence
     std::vector<LayoutMode> toggleSequence; // distinct modes in toggle order; empty = full cycle
+    LayoutScope scope = LayoutScope::Workspace;
     bool operator==(const LayoutModeArg&) const = default;
   };
   // A one-shot arrangement template. Unlike LayoutModeArg, this cannot toggle
@@ -510,6 +512,7 @@ namespace umbriel {
   inline constexpr std::string_view kCurrentOutputWord = "current";
   // The one table mapping an argument kind to the flags it accepts, so the parser and completion agree.
   inline constexpr std::string_view kActionFlagOutputWord = "--output";
+  inline constexpr std::string_view kLayoutGlobalWord = "--global";
   inline constexpr std::string_view kActionFlagWindowWord = "--window";
   inline constexpr std::string_view kActionFlagIndexWord = "--index";
   inline constexpr std::string_view kActionFlagCreateWord = "--create";

@@ -261,6 +261,12 @@ namespace umbriel {
     }
 
     std::optional<LayoutModeArg> parseLayoutModeWords(std::span<const std::string> words) {
+      // Unlike output selectors, the trailing layout scope takes no output name.
+      LayoutScope scope = LayoutScope::Workspace;
+      if (!words.empty() && (words.back() == kActionFlagOutputWord || words.back() == kLayoutGlobalWord)) {
+        scope = words.back() == kActionFlagOutputWord ? LayoutScope::Output : LayoutScope::Global;
+        words = words.first(words.size() - 1);
+      }
       const auto split = splitActionWords(words, 0);
       if (!split || split->positional.empty()) {
         return std::nullopt;
@@ -268,10 +274,10 @@ namespace umbriel {
       const auto& positional = split->positional;
       if (positional.size() == 1) {
         if (const auto mode = layoutModeNamed(positional.front())) {
-          return LayoutModeArg{.mode = mode, .toggleSequence = {}};
+          return LayoutModeArg{.mode = mode, .toggleSequence = {}, .scope = scope};
         }
         if (positional.front() == kLayoutModeToggleWord) {
-          return LayoutModeArg{};
+          return LayoutModeArg{.mode = std::nullopt, .toggleSequence = {}, .scope = scope};
         }
         return std::nullopt;
       }
@@ -289,7 +295,7 @@ namespace umbriel {
       if (sequence.size() < 2) {
         return std::nullopt;
       }
-      return LayoutModeArg{.mode = std::nullopt, .toggleSequence = std::move(sequence)};
+      return LayoutModeArg{.mode = std::nullopt, .toggleSequence = std::move(sequence), .scope = scope};
     }
 
     std::optional<KeybindPayload> parseEffectWords(ActionArgKind kind, std::span<const std::string> words) {
@@ -676,8 +682,10 @@ namespace umbriel {
         {"workspace-return-home", "[<name> | --index <1-64> [--output <output>] | --all]",
          "Return a moved workspace to its home output", KeybindAction::WorkspaceReturnHome,
          ActionArgKind::WorkspaceReturnHome},
-        {"workspace-set-layout", "<scrolling|dwindle|master|stacking|deck|toggle [mode1 mode2 ...]>",
-         "Set the active workspace's layout mode", KeybindAction::WorkspaceSetLayout, ActionArgKind::LayoutMode},
+        {"workspace-set-layout",
+         "<scrolling|dwindle|master|stacking|deck|toggle [mode1 mode2 ...]> [--output|--global]",
+         "Set or cycle the layout by workspace, output or globally", KeybindAction::WorkspaceSetLayout,
+         ActionArgKind::LayoutMode},
         {"workspace-swap", "<name> | --index <1-64> [--output <output>]",
          "Swap the active workspace's windows with the selected one", KeybindAction::WorkspaceSwap,
          ActionArgKind::Workspace},

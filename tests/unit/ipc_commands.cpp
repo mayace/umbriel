@@ -500,7 +500,8 @@ namespace {
     case ActionArgKind::SdrWhite:
       return {" 200", " 300 --output DP-1"};
     case ActionArgKind::LayoutMode:
-      return {" master", " toggle", " toggle scrolling master"};
+      return {" master",        " toggle",          " toggle scrolling master",
+              " deck --output", " toggle --global", " toggle scrolling deck --output"};
     case ActionArgKind::ArrangeLayout:
       return {" scrolling", " dwindle", " master"};
     case ActionArgKind::WindowMoveTo:
@@ -592,6 +593,7 @@ UMBRIEL_TEST(actionRequestsRejectMalformedFieldsWithTheReason) {
       {R"({"cmd":"action","action":"window-move-by","dx":18446744073709551615,"dy":0})", R"("dx" is out of range)"},
       {R"({"cmd":"action","action":"workspace-switch","workspace":18446744073709551615})", "position must be 1 to 64"},
       {R"({"cmd":"action","action":"window-move-by","dx":1.5,"dy":0})", R"("dx" must be an integer)"},
+      {R"({"cmd":"action","action":"workspace-set-layout","layout":"deck","scope":"invalid"})", "scope"},
       {R"({"cmd":"action","action":"workspace-set-layout","layout":"master","cycle":["master","dwindle"]})",
        R"("cycle" needs "layout": "toggle")"},
       {R"({"cmd":"action","action":"workspace-set-layout","layout":"toggle","cycle":["master","master"]})",

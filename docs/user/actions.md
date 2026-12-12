@@ -243,7 +243,7 @@ Names, `--index` positions, `--create`, and `--pull` are described in [Workspace
 | `workspace-next`                                                                          | Switch to the next workspace on this output                |
 | `workspace-previous`                                                                      | Switch to the previous workspace on this output            |
 | `workspace-return-home [<name> \| --index <1-64> [--output <output>] \| --all]`           | Return a moved workspace to its home output                |
-| `workspace-set-layout <scrolling\|dwindle\|master\|stacking\|deck\|toggle [mode1 mode2 ...]>`   | Set the active workspace's layout mode                     |
+| `workspace-set-layout <scrolling\|dwindle\|master\|stacking\|deck\|toggle [mode1 mode2 ...]> [--output\|--global]` | Set or cycle the layout by workspace, output or globally |
 | `workspace-swap <name> \| --index <1-64> [--output <output>]`                             | Swap the active workspace's windows with the selected one  |
 | `workspace-swap-active-output-down`                                                       | Swap active workspace windows with the output below        |
 | `workspace-swap-active-output-left`                                                       | Swap active workspace windows with the output left         |

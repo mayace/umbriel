@@ -355,6 +355,12 @@ namespace umbriel {
           return CompletionOutcome::Candidates;
         }
         if (isFlagWord(partial)) {
+          if (spec.argKind == ActionArgKind::LayoutMode
+              && !args.positional.empty()
+              && (args.positional.size() == 1 || args.positional.size() >= 3)) {
+            emit(kActionFlagOutputWord, "all workspaces on this output");
+            emit(kLayoutGlobalWord, "all workspaces on all outputs");
+          }
           const unsigned flags = actionAllowedFlags(spec.argKind);
           const bool outputReachable = !workspaceIndex.has_value() || workspaceByIndex;
           if ((flags & kActionFlagOutput) != 0 && (args.seenFlags & kActionFlagOutput) == 0 && outputReachable) {

@@ -1,5 +1,7 @@
 #pragma once
 
+#include "osd/layout_indicator.h"
+
 #include <memory>
 #include <vector>
 
@@ -36,6 +38,7 @@ namespace umbriel {
     bool hideCheatsheet();
     // Hides the cheatsheet and the confirmation when the session locks.
     void hideForLock();
+    LayoutIndicator& layoutIndicator() { return m_layoutIndicator; }
     bool cheatsheetVisible() const;
     bool confirmationVisible() const;
     // Whether the confirmation or the cheatsheet is up.
@@ -48,6 +51,7 @@ namespace umbriel {
 
   private:
     Server& m_server;
+    LayoutIndicator m_layoutIndicator;
     wlr_scene_tree* m_cheatsheetTree;
     wlr_scene_tree* m_bannerTree;
     wlr_scene_tree* m_confirmationTree;
