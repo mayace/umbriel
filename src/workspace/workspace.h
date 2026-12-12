@@ -569,7 +569,13 @@ namespace umbriel {
       wlr_box slot{};
       int step = 0; // Signed output width for a slide; zero for a crossfade.
     } m_deckMotion;
-    void startDeckMotion(View* outgoing, int direction);
+    struct DeckSwitch {
+      View* outgoing = nullptr;
+      int direction = 0;
+    };
+    DeckSwitch selectDeckTile(int outputWidth);
+    void startDeckMotion(DeckSwitch change);
+    bool tickDeckMotion(double nowMsec);
     void presentDeckMotion();
     void finishDeckMotion();
     struct TrackedCloseSnapshot {

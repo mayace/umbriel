@@ -12,6 +12,7 @@ Start with the user guide when a detail affects configuration or normal use. Use
 - [Workspace lifecycle](workspace-lifecycle.md)
 - [Live workspace reveal](workspace-reveal.md)
 - [Overview rendering](overview-rendering.md)
+- [Deck maintenance and upstream sync](deck-maintenance.md)
 - [Touchpad gestures](touchpad-gestures.md)
 - [Toplevel data drags](toplevel-drag.md)
 - [Border rendering](border-rendering.md)

@@ -489,8 +489,14 @@ namespace umbriel {
     ) const;
     SpreadBox spreadCardOrigin(const Card& card) const;
     void refreshSpreadLayout();
+    // Deck shares spread's cards and selection, but owns its workspace scope, grid and key mapping.
+    static bool hasDeckTiles(const Workspace* workspace);
+    Output* deckOutput() const;
     void refreshDeckLayout();
+    bool handleDeckKey(uint32_t keysym);
+    void ensureDeckIcon(Card& card);
     int deckCaptionSpace() const;
+    int deckCaptionY(const Card& card, int pillHeight) const;
     // Every workspace background of an output: the filmstrip rows, then the strip tiles' miniatures.
     template <typename State, typename Visit> static void forEachBackground(State& state, Visit&& visit) {
       for (auto& background : state.workspaceBackgrounds) {

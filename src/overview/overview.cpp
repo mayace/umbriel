@@ -22,7 +22,6 @@ extern "C" {
 #include "overview/deck_icons.h"
 #include "overview/shortcut_labels.h"
 #include "scene/border_rect.h"
-#include "scene/cairo_buffer.h"
 #include "scene/color.h"
 #include "scene/effect_registry.h"
 #include "scene/hint_rect.h"
@@ -211,39 +210,6 @@ namespace umbriel {
     // Cards are pure output: hit testing runs off Overview's own boxes, so scene
     // input must never land on them (Server::viewAt then sees layer surfaces only).
     bool rejectInput(wlr_scene_buffer* /*buffer*/, double* /*sx*/, double* /*sy*/) { return false; }
-
-    wlr_scene_buffer*
-    createDeckIcon(wlr_scene_tree* tree, const View& view, std::unique_ptr<DeckIcons>& icons, int iconSize) {
-      wlr_buffer* buffer = view.lockIconBuffer();
-      const bool clientIcon = buffer != nullptr;
-      if (!clientIcon) {
-        if (!icons) {
-          icons = std::make_unique<DeckIcons>(iconSize);
-        }
-        const char* appId = view.appId();
-        if (auto* surface = icons->lookup(view.iconName(), appId != nullptr ? appId : "")) {
-          buffer = createCairoBuffer(surface);
-        }
-      }
-      if (buffer == nullptr) {
-        return nullptr;
-      }
-      wlr_scene_buffer* icon = wlr_scene_buffer_create(tree, buffer);
-      if (icon != nullptr) {
-        icon->point_accepts_input = rejectInput;
-        const double factor = static_cast<double>(iconSize) / std::max(buffer->width, buffer->height);
-        wlr_scene_buffer_set_dest_size(
-            icon, std::max(1, static_cast<int>(std::lround(buffer->width * factor))),
-            std::max(1, static_cast<int>(std::lround(buffer->height * factor)))
-        );
-      }
-      if (clientIcon) {
-        wlr_buffer_unlock(buffer);
-      } else {
-        wlr_buffer_drop(buffer);
-      }
-      return icon;
-    }
 
     char asciiLower(char character) {
       return character >= 'A' && character <= 'Z' ? static_cast<char>(character - 'A' + 'a') : character;
@@ -763,8 +729,8 @@ namespace umbriel {
     const auto& deck = overview.deck;
     const bool titles = m_deck ? deck.showTitles.value_or(overview.titles) : overview.titles;
     const int iconSize = deck.iconSize;
-    if (m_deck && deck.showIcons.value_or(overview.titles) && !controls.appIcon) {
-      controls.appIcon = createDeckIcon(controls.tree, *card.view, m_deckIcons, iconSize);
+    if (m_deck) {
+      ensureDeckIcon(card);
     }
     wlr_scene_node_set_enabled(&controls.tree->node, true);
     wlr_scene_node_raise_to_top(&controls.tree->node);
@@ -912,15 +878,7 @@ namespace umbriel {
       return;
     }
     const int pillX = (width - pillW) / 2;
-    int pillY = height - pillH - kBadgeMargin;
-    if (placement == Caption::Above) {
-      pillY = static_cast<int>(std::lround(card.spread.cell.y)) - card.box.y - m_deckCaptionSpace;
-    } else if (placement == Caption::Below) {
-      pillY = static_cast<int>(std::lround(card.spread.cell.y + card.spread.cell.height))
-          - card.box.y
-          + m_deckCaptionSpace
-          - pillH;
-    }
+    const int pillY = placement == Caption::Inside ? height - pillH - kBadgeMargin : deckCaptionY(card, pillH);
     if (controls.captionBackground != nullptr) {
       wlr_scene_rect_set_size(controls.captionBackground, pillW, pillH);
       wlr_scene_node_set_position(&controls.captionBackground->node, pillX, pillY);
@@ -2398,20 +2356,9 @@ namespace umbriel {
 
   void Overview::open(OverviewMode requested) {
     UMBRIEL_ZONE("Overview::open");
-    Output* deckOutput = nullptr;
-    if (requested == OverviewMode::Deck) {
-      // A keyboard-driven selector belongs on the focused output, even when the mouse is elsewhere.
-      deckOutput = m_server->focusedOutput();
-      if (deckOutput == nullptr) {
-        deckOutput = m_server->outputFromWlr(m_server->preferredOutput());
-      }
-      const auto* group = deckOutput != nullptr ? deckOutput->workspaceGroup() : nullptr;
-      const Workspace* workspace = group != nullptr ? group->active() : nullptr;
-      if (workspace == nullptr
-          || workspace->layoutMode() != LayoutMode::Deck
-          || workspace->layout().columns().empty()) {
-        return;
-      }
+    Output* localOutput = requested == OverviewMode::Deck ? deckOutput() : nullptr;
+    if (requested == OverviewMode::Deck && !localOutput) {
+      return;
     }
     if (m_active && mode() != requested) {
       forceClose();
@@ -2428,11 +2375,11 @@ namespace umbriel {
       }
       return;
     }
-    m_deck = requested == OverviewMode::Deck;
+    m_deck = localOutput != nullptr;
     if (m_deck && m_deckIcons && m_deckIcons->themeChanged()) {
       m_deckIcons.reset();
     }
-    m_spreadOutput = deckOutput;
+    m_spreadOutput = localOutput;
     m_spread = requested != OverviewMode::Workspaces;
     if (!beginPresentation()) {
       m_spreadOutput = nullptr;
@@ -3116,7 +3063,7 @@ namespace umbriel {
     }
     if (OutputState* state = stateForWorkspace(workspace)) {
       if (m_deck) {
-        if (workspace->layoutMode() != LayoutMode::Deck || workspace->layout().columns().empty()) {
+        if (!hasDeckTiles(workspace)) {
           forceClose();
           return;
         }
@@ -3173,18 +3120,6 @@ namespace umbriel {
       restackCards(*state);
     }
     applyProgress();
-  }
-
-  void Overview::onViewIconChanged(View* view) {
-    if (!m_deck || !m_active) {
-      return;
-    }
-    if (Card* card = findCard(view); card && card->controls.appIcon) {
-      wlr_scene_node_destroy(&card->controls.appIcon->node);
-      card->controls.appIcon = nullptr;
-      m_cardPresentationDirty = true;
-      wlr_output_schedule_frame(m_spreadOutput->wlr());
-    }
   }
 
   void Overview::onViewPresentationChanged(View* view) {
@@ -4291,19 +4226,7 @@ namespace umbriel {
       return false;
     }
     if (m_deck) {
-      // Deck has no shortcut badges, so its plain navigation keys are unambiguous.
-      switch (xkb_keysym_to_lower(keysym)) {
-      case XKB_KEY_h:
-        return handleSpreadKey(XKB_KEY_Left);
-      case XKB_KEY_j:
-        return handleSpreadKey(XKB_KEY_Down);
-      case XKB_KEY_k:
-        return handleSpreadKey(XKB_KEY_Up);
-      case XKB_KEY_l:
-        return handleSpreadKey(XKB_KEY_Right);
-      default:
-        return handleSpreadKey(keysym);
-      }
+      return handleDeckKey(keysym);
     }
     if (handleShortcutKey(keysym)) {
       return true;
