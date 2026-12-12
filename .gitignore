@@ -1,6 +1,9 @@
 # Build
 build*/
 cmake-build-*/
+/subprojects/packagecache/
+/subprojects/libsfdo-*/
+/subprojects/.wraplock
 
 compile_commands.json
 

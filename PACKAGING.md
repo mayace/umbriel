@@ -71,7 +71,8 @@ The archive is linked as a whole so its internal utility symbols survive distrib
 - pixman 0.43 or newer
 - libdrm 2.4.129 or newer
 - libdisplay-info 0.3 or newer
-- Cairo and PangoCairo
+- Cairo, PangoCairo and librsvg 2.46 or newer
+- libsfdo-icon 0.1.4 or newer (Meson can fetch a pinned static fallback; install libsfdo for offline builds)
 - tomlplusplus
 - nlohmann-json
 - xcb, xcb-icccm, xcb-ewmh, and xcb-shape

@@ -37,6 +37,7 @@ struct wlr_pointer;
 namespace umbriel {
 
   enum class KeybindAction;
+  class DeckIcons;
   class LayerSurface;
   class Output;
   class Server;
@@ -583,6 +584,7 @@ namespace umbriel {
 
     bool m_spread = false;
     bool m_deck = false; // Local spread over the visible Deck workspace.
+    std::unique_ptr<DeckIcons> m_deckIcons;
     bool m_spreadLayoutDirty = true;
     bool m_spreadClosePressed = false;
     bool m_spreadBackgroundPressed = false;

@@ -129,6 +129,11 @@ tomlplusplus_dep = dependency('tomlplusplus')
 nlohmann_json_dep = dependency('nlohmann_json')
 cairo_dep = dependency('cairo')
 pangocairo_dep = dependency('pangocairo')
+rsvg_dep = dependency('librsvg-2.0', version: '>=2.46')
+sfdo_icon_dep = dependency('libsfdo-icon', version: '>=0.1.4',
+  fallback: ['libsfdo', 'sfdo_icon'],
+  default_options: ['default_library=static', 'examples=false', 'tests=false', 'werror=false'],
+)
 libdrm_dep = dependency('libdrm', version: '>=2.4.129')
 libdisplay_info_dep = dependency('libdisplay-info', version: '>=0.3.0')
 libudev_dep = dependency('libudev', required: false)
@@ -993,6 +998,7 @@ core_sources = files(
   'src/scene/tab_label_cache.cpp',
   'src/lock/session_lock.cpp',
   'src/overview/overview.cpp',
+  'src/overview/deck_icons.cpp',
   'src/overview/mirrors.cpp',
   'src/overview/surface_mirror.cpp',
   'src/overview/spread.cpp',
@@ -1032,6 +1038,8 @@ umbriel_core_deps = [
   tomlplusplus_dep,
   cairo_dep,
   pangocairo_dep,
+  rsvg_dep,
+  sfdo_icon_dep,
   libdrm_dep,
   libdisplay_info_dep,
   native_drm_policy_deps,

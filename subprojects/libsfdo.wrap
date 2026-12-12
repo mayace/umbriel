@@ -1,0 +1,8 @@
+[wrap-file]
+directory = libsfdo-0.1.4
+source_url = https://deb.debian.org/debian/pool/main/libs/libsfdo/libsfdo_0.1.4.orig.tar.xz
+source_filename = libsfdo_0.1.4.orig.tar.xz
+source_hash = 8f384d708b1882d9c04cb42700b1af77dda0921a733f583824b096038fdfe143
+
+[provide]
+dependency_names = libsfdo-icon

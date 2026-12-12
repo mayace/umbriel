@@ -19,6 +19,7 @@ extern "C" {
 #include "layout/layout.h"
 #include "layout/scrolling.h"
 #include "output/output.h"
+#include "overview/deck_icons.h"
 #include "overview/shortcut_labels.h"
 #include "scene/border_rect.h"
 #include "scene/cairo_buffer.h"
@@ -212,33 +213,16 @@ namespace umbriel {
     // input must never land on them (Server::viewAt then sees layer surfaces only).
     bool rejectInput(wlr_scene_buffer* /*buffer*/, double* /*sx*/, double* /*sy*/) { return false; }
 
-    // A client can supply a theme name instead of pixels. Only look up basenames in known system directories;
-    // never interpret a client-provided name or app ID as a file path.
-    wlr_buffer* systemAppIcon(std::string_view name) {
-      if (name.empty() || name.size() > 251 || name.front() == '.' || name.contains('/')) {
-        return nullptr;
-      }
-      for (const char* directory :
-           {"icons/hicolor/32x32/apps", "icons/hicolor/48x48/apps", "icons/hicolor/64x64/apps",
-            "icons/hicolor/16x16/apps", "icons/hicolor/128x128/apps", "icons/hicolor/256x256/apps", "pixmaps"}) {
-        const auto path = std::format("/usr/share/{}/{}.png", directory, name);
-        cairo_surface_t* surface = cairo_image_surface_create_from_png(path.c_str());
-        if (cairo_surface_status(surface) == CAIRO_STATUS_SUCCESS) {
-          return createCairoBuffer(surface);
-        }
-        cairo_surface_destroy(surface);
-      }
-      return nullptr;
-    }
-
-    wlr_scene_buffer* createDeckIcon(wlr_scene_tree* tree, const View& view) {
+    wlr_scene_buffer* createDeckIcon(wlr_scene_tree* tree, const View& view, std::unique_ptr<DeckIcons>& icons) {
       wlr_buffer* buffer = view.lockIconBuffer();
       const bool clientIcon = buffer != nullptr;
       if (!clientIcon) {
-        buffer = systemAppIcon(view.iconName());
+        if (!icons) {
+          icons = std::make_unique<DeckIcons>();
+        }
         const char* appId = view.appId();
-        if (buffer == nullptr && appId != nullptr && appId != view.iconName()) {
-          buffer = systemAppIcon(appId);
+        if (auto* surface = icons->lookup(view.iconName(), appId != nullptr ? appId : "")) {
+          buffer = createCairoBuffer(surface);
         }
       }
       if (buffer == nullptr) {
@@ -757,7 +741,7 @@ namespace umbriel {
       controls.captionBackground = wlr_scene_rect_create(controls.tree, 1, 1, clear);
       // Resolve once per card, never on every selection change or frame.
       if (m_deck && config().overview.titles) {
-        controls.appIcon = createDeckIcon(controls.tree, *card.view);
+        controls.appIcon = createDeckIcon(controls.tree, *card.view, m_deckIcons);
       }
     }
     wlr_scene_node_set_enabled(&controls.tree->node, true);
@@ -2506,6 +2490,8 @@ namespace umbriel {
   }
 
   void Overview::forceClose() {
+    // A forced teardown (for example on a configuration change) also invalidates the theme cache.
+    m_deckIcons.reset();
     if (!m_active) {
       return;
     }

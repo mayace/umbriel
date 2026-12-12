@@ -26,7 +26,9 @@ Run `umbriel msg overview-open deck` or add a binding:
 
 The floating selector shows live previews of the current workspace’s tiles in Deck order. It skips floating windows and does nothing on an empty Deck or in another layout.
 
-With `[overview] titles = true`, each preview shows the application icon beside its title when available. Deck uses the window’s own Wayland or X11 icon first, then looks for a system PNG matching the icon name or application ID in `/usr/share/icons/hicolor` or `/usr/share/pixmaps`. If no icon matches, the title appears on its own.
+When `titles` is enabled in `[overview]`, each preview shows an icon beside its title. Deck prefers the window’s Wayland or X11 icon, then tries its icon name, the `Icon` field of the application’s `.desktop` entry, and the application ID. Unmatched windows get a generic icon.
+
+Deck supports SVG and PNG icons in user and system XDG directories, including Flatpak exports. It reads the icon theme from GTK 4 or GTK 3 `settings.ini`, then KDE’s `kdeglobals`, and falls back to `hicolor`. Resolved icons are cached across selector openings.
 
 - **H/L**, **Left/Right**, or the mouse wheel moves the highlight through Deck order, stopping at either end.
 - **J/K** or **Down/Up** moves one row down or up when there is a preview in the same column.

@@ -15,6 +15,8 @@
   pixman,
   cairo,
   pango,
+  librsvg,
+  libsfdo,
   libGL,
   libdrm,
   libdisplay-info,
@@ -68,6 +70,8 @@ stdenv.mkDerivation {
     jemalloc
     cairo
     pango
+    librsvg
+    libsfdo
   ];
 
   mesonBuildType = "release";
