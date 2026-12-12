@@ -1277,6 +1277,37 @@ namespace umbriel {
         double backgroundOpacity = 0.94;
         Position position = Position::Center;
         std::optional<int> maxColumns;
+        struct Chord {
+          std::string name;
+          uint32_t keysym = 0;
+          uint32_t modifiers = 0;
+          bool useMod = false;
+          Chord(std::string_view text) : name(text) {
+            Keybind bind;
+            if (parseChord(text == "/" ? "slash" : text, bind) && bind.submap.empty() && bind.keysym != 0) {
+              keysym = bind.keysym;
+              modifiers = bind.modifiers;
+              useMod = bind.useMod;
+            }
+          }
+          bool operator==(const Chord&) const = default;
+        };
+        struct Keybinds {
+          std::vector<Chord> search{{"Ctrl+S"}, {"/"}};
+          std::vector<Chord> exitSearch{{"Ctrl+G"}};
+          std::vector<Chord> collapseGroup{{"BackSpace"}};
+          std::vector<Chord> left{{"h"}, {"Left"}};
+          std::vector<Chord> right{{"l"}, {"Right"}};
+          std::vector<Chord> up{{"k"}, {"Up"}};
+          std::vector<Chord> down{{"j"}, {"Down"}};
+          std::vector<Chord> next{{"Tab"}};
+          std::vector<Chord> previous{{"Shift+Tab"}};
+          std::vector<Chord> confirm{{"Return"}, {"KP_Enter"}};
+          std::vector<Chord> cancel{{"Escape"}};
+          std::vector<Chord> closeWindow{{"Delete"}};
+          std::string shortcutKeys = "1234567890";
+          bool operator==(const Keybinds&) const = default;
+        } keybinds;
         bool groupByApp = false;
         bool numberedShortcuts = true;
         bool showNumbers = true;

@@ -135,9 +135,7 @@ namespace umbriel {
     void cancelNavigation();
     void handleTouchpadAxis(wlr_pointer* pointer, bool vertical, double delta, uint32_t timeMsec, double lx, double ly);
     void handleTouchpadFrame();
-    bool handleFallbackKey(uint32_t keysym);
-    bool deckSearching() const { return m_deckQuery.has_value(); }
-    bool handleDeckControlKey(uint32_t keysym);
+    bool handleFallbackKey(uint32_t keysym, uint32_t rawKeysym, uint32_t modifiers);
     // Clear pending badge input for directional focus while interactive. Configured
     // actions retain their regular handlers throughout the closing animation.
     bool handleKeybindAction(KeybindAction action);
@@ -499,7 +497,8 @@ namespace umbriel {
     void refreshDeckLayout();
     void groupDeckCards();
     bool expandDeckGroup(Card* card);
-    bool handleDeckKey(uint32_t keysym);
+    bool deckSearching() const { return m_deckQuery.has_value(); }
+    bool handleDeckKey(uint32_t keysym, uint32_t rawKeysym, uint32_t modifiers);
     void updateDeckQuery(std::optional<std::string> query);
     void renderDeckPrompt(OutputState& state, int x, int y, int width, int height);
     void ensureDeckIcon(Card& card);

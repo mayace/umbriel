@@ -1,4 +1,5 @@
 #include "config/config.h"
+#include "input/shortcut_keysym.h"
 #include "output/output.h"
 #include "overview/deck_icons.h"
 #include "overview/overview.h"
@@ -21,8 +22,6 @@
 
 namespace umbriel {
   namespace {
-    constexpr std::string_view kDeckNumbers = "1234567890";
-
     std::string_view deckAppId(const View& view) {
       const char* id = view.appId();
       return id && g_utf8_validate(id, -1, nullptr) ? id : "";
@@ -59,36 +58,23 @@ namespace umbriel {
     applyProgress();
   }
 
-  bool Overview::handleDeckControlKey(uint32_t keysym) {
-    switch (xkb_keysym_to_lower(keysym)) {
-    case XKB_KEY_s:
-      if (deckSearching()) {
-        return handleSpreadKey(XKB_KEY_Tab);
-      }
-      updateDeckQuery(std::string{});
-      return true;
-    case XKB_KEY_g:
-      if (deckSearching()) {
-        updateDeckQuery(std::nullopt);
-        return true;
-      }
-      break;
-    }
-    return false;
-  }
-
-  bool Overview::handleDeckKey(uint32_t keysym) {
-    if (m_deckQuery) {
+  bool Overview::handleDeckKey(uint32_t keysym, uint32_t rawKeysym, uint32_t modifiers) {
+    const auto& deck = config().overview.deck;
+    const auto& keys = deck.keybinds;
+    const auto matches = [&](const auto& chords) {
+      return std::ranges::any_of(chords, [&](const auto& chord) {
+        const auto expected = chord.modifiers | (chord.useMod ? m_server->modKey() : 0);
+        return matchesShortcutKeysym(expected, chord.keysym, modifiers, keysym, rawKeysym);
+      });
+    };
+    // Plain and shifted text always belongs to the query, even when remapped to a selector action.
+    if (m_deckQuery && (modifiers == 0 || modifiers == WLR_MODIFIER_SHIFT)) {
       if (keysym == XKB_KEY_BackSpace) {
         const auto& query = *m_deckQuery;
         if (!query.empty()) {
           const char* last = g_utf8_prev_char(query.data() + query.size());
           updateDeckQuery(std::string(query.data(), last));
         }
-        return true;
-      }
-      // Delete normally closes a window. Never treat it as a close request while editing.
-      if (keysym == XKB_KEY_Delete) {
         return true;
       }
       if (g_unichar_isprint(xkb_keysym_to_utf32(keysym))) {
@@ -98,49 +84,75 @@ namespace umbriel {
         }
         return true;
       }
-      if ((keysym == XKB_KEY_Return || keysym == XKB_KEY_KP_Enter) && m_spreadOrder.empty()) {
-        return true;
-      }
-      return handleSpreadKey(keysym);
     }
-    if (keysym == XKB_KEY_BackSpace && !m_deckGroup.empty()) {
+    if (deckSearching() && matches(keys.exitSearch)) {
+      updateDeckQuery(std::nullopt);
+      return true;
+    }
+    if (matches(keys.search)) {
+      if (deckSearching()) {
+        return handleSpreadKey(XKB_KEY_Tab);
+      }
+      updateDeckQuery(std::string{});
+      return true;
+    }
+    if (!deckSearching() && !m_deckGroup.empty() && matches(keys.collapseGroup)) {
       m_deckGroup.clear();
       m_spreadLayoutDirty = true;
       applyProgress();
       return true;
     }
-    if (keysym == XKB_KEY_slash) {
-      updateDeckQuery(std::string{});
-      return true;
+    if (matches(keys.cancel)) {
+      return handleSpreadKey(XKB_KEY_Escape);
     }
-    // Both the number row and the numeric keypad produce digit characters.
-    const auto digit = xkb_keysym_to_utf32(keysym);
-    if (config().overview.deck.numberedShortcuts && digit >= '0' && digit <= '9') {
-      if (m_spreadLayoutDirty) {
-        refreshDeckLayout();
-      }
-      const size_t index = kDeckNumbers.find(static_cast<char>(digit));
-      if (index < m_spreadOrder.size()) {
-        Card* card = m_spreadOrder[index];
-        View* view = card->view;
-        if (view->mapped() && !expandDeckGroup(card)) {
-          closeToWorkspace(view->workspace(), view, true);
-        }
-      }
-      return true;
+    if (matches(keys.confirm)) {
+      return (deckSearching() && m_spreadOrder.empty()) || handleSpreadKey(XKB_KEY_Return);
     }
-    switch (xkb_keysym_to_lower(keysym)) {
-    case XKB_KEY_h:
+    if (matches(keys.closeWindow)) {
+      return deckSearching() || handleSpreadKey(XKB_KEY_Delete);
+    }
+    if (matches(keys.left)) {
       return handleSpreadKey(XKB_KEY_Left);
-    case XKB_KEY_j:
-      return handleSpreadKey(XKB_KEY_Down);
-    case XKB_KEY_k:
-      return handleSpreadKey(XKB_KEY_Up);
-    case XKB_KEY_l:
-      return handleSpreadKey(XKB_KEY_Right);
-    default:
-      return handleSpreadKey(keysym);
     }
+    if (matches(keys.right)) {
+      return handleSpreadKey(XKB_KEY_Right);
+    }
+    if (matches(keys.up)) {
+      return handleSpreadKey(XKB_KEY_Up);
+    }
+    if (matches(keys.down)) {
+      return handleSpreadKey(XKB_KEY_Down);
+    }
+    if (matches(keys.next)) {
+      return handleSpreadKey(XKB_KEY_Tab);
+    }
+    if (matches(keys.previous)) {
+      return handleSpreadKey(XKB_KEY_ISO_Left_Tab);
+    }
+    if (deckSearching() || !deck.numberedShortcuts || (modifiers != 0 && modifiers != WLR_MODIFIER_SHIFT)) {
+      return false;
+    }
+    // Match the displayed character, including digits produced by the numeric keypad.
+    const auto symbol = xkb_keysym_to_utf32(xkb_keysym_to_lower(keysym));
+    const auto& labels = keys.shortcutKeys;
+    const auto match = std::ranges::find_if(labels, [symbol](char label) {
+      return static_cast<uint32_t>(g_ascii_tolower(label)) == symbol;
+    });
+    if (match == labels.end()) {
+      return false;
+    }
+    if (m_spreadLayoutDirty) {
+      refreshDeckLayout();
+    }
+    const auto index = static_cast<size_t>(match - labels.begin());
+    if (index < m_spreadOrder.size()) {
+      Card* card = m_spreadOrder[index];
+      View* view = card->view;
+      if (view->mapped() && !expandDeckGroup(card)) {
+        closeToWorkspace(view->workspace(), view, true);
+      }
+    }
+    return true;
   }
 
   int Overview::deckCaptionY(const Card& card, int pillHeight) const {
@@ -375,8 +387,8 @@ namespace umbriel {
       // Numbers belong to positions, not windows. Reassign on every grid change, even a pure reorder.
       Card& card = *m_spreadOrder[i];
       std::string label;
-      if (!deckSearching() && deck.numberedShortcuts && deck.showNumbers && i < kDeckNumbers.size()) {
-        label = kDeckNumbers[i];
+      if (!deckSearching() && deck.numberedShortcuts && deck.showNumbers && i < deck.keybinds.shortcutKeys.size()) {
+        label = deck.keybinds.shortcutKeys[i];
       }
       if (card.deckGroupSize > 1) {
         label += std::format("{}×{}", label.empty() ? "" : "  ", card.deckGroupSize);

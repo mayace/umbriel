@@ -1325,6 +1325,31 @@ caption_position = "below"
   CHECK(store.config().overview.deck.numberedShortcuts && store.config().overview.deck.showNumbers);
 }
 
+UMBRIEL_TEST(deckKeybindsReplaceOnlyValidLists) {
+  using Keys = umbriel::Config::Overview::Deck::Keybinds;
+  const TempConfig file;
+  ConfigStore& store = umbriel::configStore();
+  store.setRootPath(file.path(), true);
+  file.write(R"(
+[overview.deck.keybinds]
+search = ["Ctrl+F", "Mod+F3"]
+right = []
+left = ["a", "Ctrl+WheelUp"]
+confirm = ["not-a-key"]
+shortcut_keys = "asD"
+)");
+  CHECK(store.reload().success);
+  const auto& keys = store.config().overview.deck.keybinds;
+  CHECK(keys.search.size() == 2 && keys.search[0].modifiers != 0 && keys.search[1].useMod);
+  CHECK(keys.right.empty());
+  CHECK(keys.left == Keys{}.left);
+  CHECK(keys.confirm == Keys{}.confirm);
+  CHECK(containsDiagnostic(store, "overview.deck.keybinds.left"));
+  CHECK(containsDiagnostic(store, "overview.deck.keybinds.confirm"));
+  CHECK_EQ(keys.shortcutKeys, "asD");
+  CHECK_EQ(store.config().overview.shortcutKeys, "1234567890");
+}
+
 UMBRIEL_TEST(overviewSpreadConfigurationLoadsIndependently) {
   const TempConfig file;
   ConfigStore& store = umbriel::configStore();

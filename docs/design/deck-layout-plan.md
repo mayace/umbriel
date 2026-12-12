@@ -112,9 +112,29 @@ caption_position = "inside"
 - [x] Use `[colors.overview].deck_count` (default `"#a6e3a1"`) for the `×N` count, independently of `badge` and number visibility.
 - [x] Verify default and custom colors with visible and hidden shortcuts.
 
-#### 5E — Configurable Deck keybindings
+#### 5E — Configurable Deck keybindings (complete)
 
-- [ ] Allow remapping selector keys while retaining existing defaults and keeping search input separate from navigation.
+- [x] Allow remapping selector keys while retaining existing defaults and keeping search input separate from navigation.
+- [x] Verify configuration validation, disabled bindings, modified chords, search and group navigation.
+
+Each array replaces the corresponding defaults; `[]` disables that action’s local keys. Global bindings still take precedence. In search, plain and shifted text and Backspace edit the query. Selector actions take precedence over positional shortcuts, so keep those keys distinct. `shortcut_keys` uses unique printable ASCII characters (at least two, excluding spaces, case-insensitive) in displayed order.
+
+```toml
+[overview.deck.keybinds]
+search = ["Ctrl+S", "/"]
+exit_search = ["Ctrl+G"]
+collapse_group = ["BackSpace"]
+left = ["h", "Left"]
+right = ["l", "Right"]
+up = ["k", "Up"]
+down = ["j", "Down"]
+next = ["Tab"]
+previous = ["Shift+Tab"]
+confirm = ["Return", "KP_Enter"]
+cancel = ["Escape"]
+close_window = ["Delete"]
+shortcut_keys = "1234567890"
+```
 
 ### Phase 6 — Documentation and release readiness (deferred)
 
@@ -144,3 +164,4 @@ Start only when Deck is approved for release. Until then, keep new documentation
 - Phase 5B: 192 Meson tests and 19 harness checks passed, including `overview/deck_search`. A frozen-clock probe verified focus, final tile visibility and scrolling order after reversing a jump and cancelling search in all three animation modes.
 - Phase 5C: 20 harness checks passed, including `overview/deck_groups`. A temporary probe verified click expansion, cancellation, final tile visibility and scrolling order for all three animation modes. All 192 Meson tests passed with the installed data directory masked; otherwise the missing-config test finds the packaged config.
 - Phase 5D: 192 isolated Meson tests and 20 harness checks passed. Headless captures confirmed independent shortcut and count colors, including count-only badges. Rechecked all three animation modes.
+- Phase 5E: 192 isolated Meson tests and 21 harness checks passed, including `overview/deck_keybinds`. A frozen-clock probe verified remapped navigation and cancellation during interrupted switches in all three animation modes.

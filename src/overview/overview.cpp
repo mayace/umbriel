@@ -4235,12 +4235,12 @@ namespace umbriel {
     return false;
   }
 
-  bool Overview::handleFallbackKey(uint32_t keysym) {
+  bool Overview::handleFallbackKey(uint32_t keysym, uint32_t rawKeysym, uint32_t modifiers) {
     if (!interactive()) {
       return false;
     }
     if (m_deck) {
-      return handleDeckKey(keysym);
+      return handleDeckKey(keysym, rawKeysym, modifiers);
     }
     if (handleShortcutKey(keysym)) {
       return true;

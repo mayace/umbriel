@@ -239,6 +239,38 @@ namespace umbriel {
       return value;
     }
 
+    using DeckKeys = Config::Overview::Deck::Keybinds;
+    using DeckChord = Config::Overview::Deck::Chord;
+
+    registry::Field<DeckKeys> deckKeys(std::string_view key, std::vector<DeckChord> DeckKeys::* member) {
+      return registry::custom<DeckKeys>(
+          key, registry::KeyDescription("string_array"),
+          [member](const toml::node& node, const std::string& path, DeckKeys& target, registry::ReadContext&) {
+            const auto* array = node.as_array();
+            if (!array) {
+              warnAt(node.source(), "ignoring {} (expected an array of keyboard chords)", path);
+              return;
+            }
+            std::vector<DeckChord> chords;
+            for (const auto& entry : *array) {
+              const auto text = entry.value<std::string_view>();
+              if (!text || !chords.emplace_back(*text).keysym) {
+                warnAt(entry.source(), "ignoring {} (invalid keyboard chord)", path);
+                return;
+              }
+            }
+            target.*member = std::move(chords);
+          },
+          [member](const DeckKeys& keys) {
+            auto names = nlohmann::ordered_json::array();
+            for (const auto& chord : keys.*member) {
+              names.push_back(chord.name);
+            }
+            return names;
+          }
+      );
+    }
+
     const registry::Fields<Config::Overview>& overviewFields() {
       using registry::boolean;
       using registry::real;
@@ -250,7 +282,31 @@ namespace umbriel {
           boolean("workspace_strip", &S::workspaceStrip),
       };
       using D = O::Deck;
+      static const registry::Fields<DeckKeys> keybinds{
+          deckKeys("search", &DeckKeys::search),
+          deckKeys("exit_search", &DeckKeys::exitSearch),
+          deckKeys("collapse_group", &DeckKeys::collapseGroup),
+          deckKeys("left", &DeckKeys::left),
+          deckKeys("right", &DeckKeys::right),
+          deckKeys("up", &DeckKeys::up),
+          deckKeys("down", &DeckKeys::down),
+          deckKeys("next", &DeckKeys::next),
+          deckKeys("previous", &DeckKeys::previous),
+          deckKeys("confirm", &DeckKeys::confirm),
+          deckKeys("cancel", &DeckKeys::cancel),
+          deckKeys("close_window", &DeckKeys::closeWindow),
+          registry::custom<DeckKeys>(
+              "shortcut_keys", registry::KeyDescription("string"),
+              [](const toml::node& node, const std::string& path, DeckKeys& target, registry::ReadContext&) {
+                if (auto keys = parseShortcutKeys(node, path)) {
+                  target.shortcutKeys = std::move(*keys);
+                }
+              },
+              [](const DeckKeys& keys) { return nlohmann::ordered_json(keys.shortcutKeys); }
+          ),
+      };
       static const registry::Fields<D> deck{
+          registry::table("keybinds", &D::keybinds, keybinds),
           registry::integer("preview_width", 64, 4096, &D::previewWidth),
           registry::integer("gap", 0, 256, &D::gap),
           registry::integer("corner_radius", 0, 256, &D::cornerRadius),

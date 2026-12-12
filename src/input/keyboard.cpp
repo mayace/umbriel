@@ -452,20 +452,14 @@ namespace umbriel {
           );
         }
       }
-      // Unbound plain keys drive overview navigation instead of reaching clients, unless a layer surface (launcher,
+      // Unbound plain keys (or local Deck chords) drive overview navigation unless a layer surface (launcher,
       // panel) holds the keyboard: its Escape/arrows belong to it, not to the filmstrip.
       if (!handled && seat->keyboard_state.focused_surface == nullptr) {
         Overview* overview = m_server->overview();
         const uint32_t plain = modifiers & ~(WLR_MODIFIER_CAPS | WLR_MODIFIER_MOD2);
-        if (overview != nullptr && overview->interactive()) {
-          if (plain == WLR_MODIFIER_SHIFT && overview->mode() == OverviewMode::Deck && rawSym == XKB_KEY_Tab) {
-            handled = overview->handleFallbackKey(XKB_KEY_ISO_Left_Tab);
-          } else if (plain == WLR_MODIFIER_CTRL && overview->mode() == OverviewMode::Deck) {
-            handled = overview->handleDeckControlKey(rawSym);
-          } else if (plain == 0 || (plain == WLR_MODIFIER_SHIFT && overview->deckSearching())) {
-            for (int i = 0; i < nsyms && !handled; ++i) {
-              handled = overview->handleFallbackKey(syms[i]);
-            }
+        if (overview != nullptr && overview->interactive() && (plain == 0 || overview->mode() == OverviewMode::Deck)) {
+          for (int i = 0; i < nsyms && !handled; ++i) {
+            handled = overview->handleFallbackKey(syms[i], rawSym, plain);
           }
         }
       }
