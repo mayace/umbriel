@@ -21,6 +21,7 @@ extern "C" {
 #include "output/output.h"
 #include "overview/shortcut_labels.h"
 #include "scene/border_rect.h"
+#include "scene/cairo_buffer.h"
 #include "scene/color.h"
 #include "scene/effect_registry.h"
 #include "scene/hint_rect.h"
@@ -64,6 +65,7 @@ namespace umbriel {
     constexpr float kLandingTargetBlend = 0.4F;
     // Inset of a shortcut badge, close button, or title pill from the card edge it hugs.
     constexpr int kBadgeMargin = 6;
+    constexpr int kDeckIconSize = 16;
     // Width of the ring around the active or hovered workspace-strip miniature.
     constexpr int kStripFrame = 3;
     // A width no caption reaches, to measure one uncut. Pango widths are in 1/1024 pixel units in an int.
@@ -209,6 +211,55 @@ namespace umbriel {
     // Cards are pure output: hit testing runs off Overview's own boxes, so scene
     // input must never land on them (Server::viewAt then sees layer surfaces only).
     bool rejectInput(wlr_scene_buffer* /*buffer*/, double* /*sx*/, double* /*sy*/) { return false; }
+
+    // A client can supply a theme name instead of pixels. Only look up basenames in known system directories;
+    // never interpret a client-provided name or app ID as a file path.
+    wlr_buffer* systemAppIcon(std::string_view name) {
+      if (name.empty() || name.size() > 251 || name.front() == '.' || name.contains('/')) {
+        return nullptr;
+      }
+      for (const char* directory :
+           {"icons/hicolor/32x32/apps", "icons/hicolor/48x48/apps", "icons/hicolor/64x64/apps",
+            "icons/hicolor/16x16/apps", "icons/hicolor/128x128/apps", "icons/hicolor/256x256/apps", "pixmaps"}) {
+        const auto path = std::format("/usr/share/{}/{}.png", directory, name);
+        cairo_surface_t* surface = cairo_image_surface_create_from_png(path.c_str());
+        if (cairo_surface_status(surface) == CAIRO_STATUS_SUCCESS) {
+          return createCairoBuffer(surface);
+        }
+        cairo_surface_destroy(surface);
+      }
+      return nullptr;
+    }
+
+    wlr_scene_buffer* createDeckIcon(wlr_scene_tree* tree, const View& view) {
+      wlr_buffer* buffer = view.lockIconBuffer();
+      const bool clientIcon = buffer != nullptr;
+      if (!clientIcon) {
+        buffer = systemAppIcon(view.iconName());
+        const char* appId = view.appId();
+        if (buffer == nullptr && appId != nullptr && appId != view.iconName()) {
+          buffer = systemAppIcon(appId);
+        }
+      }
+      if (buffer == nullptr) {
+        return nullptr;
+      }
+      wlr_scene_buffer* icon = wlr_scene_buffer_create(tree, buffer);
+      if (icon != nullptr) {
+        icon->point_accepts_input = rejectInput;
+        const double factor = static_cast<double>(kDeckIconSize) / std::max(buffer->width, buffer->height);
+        wlr_scene_buffer_set_dest_size(
+            icon, std::max(1, static_cast<int>(std::lround(buffer->width * factor))),
+            std::max(1, static_cast<int>(std::lround(buffer->height * factor)))
+        );
+      }
+      if (clientIcon) {
+        wlr_buffer_unlock(buffer);
+      } else {
+        wlr_buffer_drop(buffer);
+      }
+      return icon;
+    }
 
     char asciiLower(char character) {
       return character >= 'A' && character <= 'Z' ? static_cast<char>(character - 'A' + 'a') : character;
@@ -704,6 +755,10 @@ namespace umbriel {
       const float clear[4] = {};
       controls.closeBackground = wlr_scene_rect_create(controls.tree, 1, 1, clear);
       controls.captionBackground = wlr_scene_rect_create(controls.tree, 1, 1, clear);
+      // Resolve once per card, never on every selection change or frame.
+      if (m_deck && config().overview.titles) {
+        controls.appIcon = createDeckIcon(controls.tree, *card.view);
+      }
     }
     wlr_scene_node_set_enabled(&controls.tree->node, true);
     wlr_scene_node_raise_to_top(&controls.tree->node);
@@ -779,7 +834,10 @@ namespace umbriel {
     }
 
     // Title pill along the bottom edge.
-    const int maxWidth = width - 4 * kBadgeMargin;
+    const int available = width - 4 * kBadgeMargin;
+    const bool withIcon = controls.appIcon != nullptr && available >= 2 * kDeckIconSize + kBadgeMargin;
+    const int iconSpace = withIcon ? kDeckIconSize + kBadgeMargin : 0;
+    const int maxWidth = available - iconSpace;
     bool captionOn = config().overview.titles && maxWidth > 0;
     const char* title = card.view->title();
     const std::string text = title != nullptr ? title : "Window";
@@ -829,8 +887,9 @@ namespace umbriel {
       }
     }
     captionOn = captionOn && controls.caption != nullptr;
-    const int pillW = captionOn ? controls.caption->dst_width + 2 * kBadgeMargin : 0;
-    const int pillH = captionOn ? controls.caption->dst_height + kBadgeMargin : 0;
+    const int pillW = captionOn ? controls.caption->dst_width + iconSpace + 2 * kBadgeMargin : 0;
+    const int pillH =
+        captionOn ? std::max(controls.caption->dst_height, withIcon ? kDeckIconSize : 0) + kBadgeMargin : 0;
     // Leave the top row to the badge and close button.
     captionOn = captionOn && height >= pillH + (closeShown ? closeSize : 0) + 3 * kBadgeMargin;
     if (controls.caption != nullptr) {
@@ -838,6 +897,9 @@ namespace umbriel {
     }
     if (controls.captionBackground != nullptr) {
       wlr_scene_node_set_enabled(&controls.captionBackground->node, captionOn);
+    }
+    if (controls.appIcon != nullptr) {
+      wlr_scene_node_set_enabled(&controls.appIcon->node, captionOn && withIcon);
     }
     if (!captionOn) {
       return;
@@ -851,7 +913,17 @@ namespace umbriel {
       wlr_scene_rect_set_color(controls.captionBackground, background.data());
       wlr_scene_rect_set_corner_radius(controls.captionBackground, std::min(radius, pillH / 2));
     }
-    wlr_scene_node_set_position(&controls.caption->node, pillX + kBadgeMargin, pillY + kBadgeMargin / 2);
+    if (withIcon) {
+      auto* icon = controls.appIcon;
+      wlr_scene_node_set_position(
+          &icon->node, pillX + kBadgeMargin + (kDeckIconSize - icon->dst_width) / 2,
+          pillY + (pillH - icon->dst_height) / 2
+      );
+      wlr_scene_buffer_set_opacity(icon, alpha);
+    }
+    wlr_scene_node_set_position(
+        &controls.caption->node, pillX + kBadgeMargin + iconSpace, pillY + (pillH - controls.caption->dst_height) / 2
+    );
     wlr_scene_buffer_set_opacity(controls.caption, alpha);
   }
 

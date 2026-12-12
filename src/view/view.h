@@ -30,6 +30,7 @@
 extern "C" {
 #include <wlr/util/box.h>
 }
+struct wlr_buffer;
 struct wlr_ext_foreign_toplevel_handle_v1;
 struct wlr_ext_image_capture_source_v1;
 struct wlr_foreign_toplevel_handle_v1;
@@ -146,6 +147,8 @@ namespace umbriel {
     };
     const std::optional<std::string>& xdgTag() const { return m_xdgTag; }
     const std::string& iconName() const { return m_iconName; }
+    // Client-supplied icon for a scene preview. The caller releases its lock with wlr_buffer_unlock().
+    [[nodiscard]] wlr_buffer* lockIconBuffer() const;
     std::optional<IconBufferInfo> iconBufferInfo() const;
     std::optional<ExportedIconShm> exportIconShm() const;
     static const wlr_xdg_toplevel_icon_v1_buffer* selectBestIconBuffer(const wlr_xdg_toplevel_icon_v1* icon);

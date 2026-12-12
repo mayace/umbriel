@@ -247,6 +247,7 @@ namespace umbriel {
       wlr_box closeBox{};      // layout coordinates, for hit testing
       bool closeShown = false; // the button takes presses, even while a hover-only glyph is hidden
       wlr_scene_rect* captionBackground = nullptr;
+      wlr_scene_buffer* appIcon = nullptr;
       wlr_scene_buffer* caption = nullptr;
       // What the caption was rendered from. Only a caption cut to its width depends on that width: one whose uncut
       // width fits both the old and the new width renders the same.

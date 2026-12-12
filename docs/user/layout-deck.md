@@ -26,6 +26,8 @@ Run `umbriel msg overview-open deck` or add a binding:
 
 The floating selector shows live previews of the current workspace’s tiles in Deck order. It skips floating windows and does nothing on an empty Deck or in another layout.
 
+With `[overview] titles = true`, each preview shows the application icon beside its title when available. Deck uses the window’s own Wayland or X11 icon first, then looks for a system PNG matching the icon name or application ID in `/usr/share/icons/hicolor` or `/usr/share/pixmaps`. If no icon matches, the title appears on its own.
+
 - **H/L**, **Left/Right**, or the mouse wheel moves the highlight through Deck order, stopping at either end.
 - **J/K** or **Down/Up** moves one row down or up when there is a preview in the same column.
 - **Tab** selects the next preview and **Shift+Tab** selects the previous one. Both wrap around.

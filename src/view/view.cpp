@@ -9,6 +9,7 @@
 #include "layout/scrolling.h"
 #include "output/output.h"
 #include "overview/overview.h"
+#include "scene/cairo_buffer.h"
 #include "scene/effect_registry.h"
 #include "scene/ssd_frame.h"
 #include "scene/surface_blur.h"
@@ -1588,6 +1589,36 @@ namespace umbriel {
     if (ToplevelIconProtocol* protocol = m_server->toplevelIconProtocol(); protocol != nullptr) {
       protocol->notifyViewIconChanged(*this);
     }
+  }
+
+  wlr_buffer* View::lockIconBuffer() const {
+    if (const auto* entry = selectBestIconBuffer(m_xdgIcon)) {
+      return wlr_buffer_lock(entry->buffer);
+    }
+    if (!m_xwaylandIconSize) {
+      return nullptr;
+    }
+    // X11 stores straight-alpha pixels in the window property, not a scene-ready buffer.
+    const auto property = m_server->xwayland()->readWmIcon(m_xsurface);
+    const auto images = parseWmIcon(property.values);
+    const auto* image = largestWmIconImage(images);
+    if (image == nullptr) {
+      return nullptr;
+    }
+    cairo_surface_t* surface = cairo_image_surface_create(
+        CAIRO_FORMAT_ARGB32, static_cast<int>(image->width), static_cast<int>(image->height)
+    );
+    if (cairo_surface_status(surface) != CAIRO_STATUS_SUCCESS) {
+      cairo_surface_destroy(surface);
+      return nullptr;
+    }
+    auto* pixels = reinterpret_cast<uint32_t*>(cairo_image_surface_get_data(surface));
+    premultiplyWmIcon(image->argb, {pixels, image->argb.size()});
+    cairo_surface_mark_dirty(surface);
+    wlr_buffer* buffer = createCairoBuffer(surface);
+    wlr_buffer_lock(buffer);
+    wlr_buffer_drop(buffer);
+    return buffer;
   }
 
   std::optional<View::IconBufferInfo> View::iconBufferInfo() const {
