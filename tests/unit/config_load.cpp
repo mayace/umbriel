@@ -1629,6 +1629,7 @@ UMBRIEL_TEST(colorsSectionOwnsEveryColor) {
       "[colors.border]\nfocused = \"#01020304\"\nunfocused = \"#05060708\"\nouter = \"#11121314\"\n"
       "[colors.overview]\nbackground_tint = \"#15161718\"\nworkspace_background = \"#191A1B1C\"\n"
       "badge = \"#12345678\"\ndeck_count = \"#ABCDEF90\"\n"
+      "[colors.layout_indicator]\nworkspace = \"#112233\"\noutput = \"#445566\"\nglobal = \"#778899AA\"\n"
   );
   CHECK(store.reload().success);
   const auto& colors = store.config().colors;
@@ -1644,6 +1645,9 @@ UMBRIEL_TEST(colorsSectionOwnsEveryColor) {
   CHECK_EQ(colors.overview.badge[3], 120.0F / 255.0F);
   CHECK_EQ(colors.overview.deckCount[0], 171.0F / 255.0F);
   CHECK_EQ(colors.overview.deckCount[3], 144.0F / 255.0F);
+  CHECK(colors.layoutIndicator.workspace && (*colors.layoutIndicator.workspace)[0] == 17.0F / 255.0F);
+  CHECK(colors.layoutIndicator.output && (*colors.layoutIndicator.output)[1] == 85.0F / 255.0F);
+  CHECK(colors.layoutIndicator.global && (*colors.layoutIndicator.global)[3] == 170.0F / 255.0F);
 }
 
 // Per-window border colors override the global [colors.border] defaults and are read from window rules.

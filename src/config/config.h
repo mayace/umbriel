@@ -940,6 +940,13 @@ namespace umbriel {
         bool operator==(const Overview&) const = default;
       } overview;
 
+      struct LayoutIndicator {
+        std::optional<std::array<float, 4>> workspace;
+        std::optional<std::array<float, 4>> output;
+        std::optional<std::array<float, 4>> global;
+        bool operator==(const LayoutIndicator&) const = default;
+      } layoutIndicator;
+
       struct TabBar {
         // Every tab that is neither shown nor urgent.
         std::array<float, 4> background{0.1019608F, 0.1019608F, 0.1215686F, 1.0F};

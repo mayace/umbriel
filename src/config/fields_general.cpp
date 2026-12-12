@@ -61,6 +61,11 @@ namespace umbriel {
           color("badge", &C::Overview::badge),
           color("deck_count", &C::Overview::deckCount),
       };
+      static const registry::Fields<C::LayoutIndicator> layoutIndicator{
+          color("workspace", &C::LayoutIndicator::workspace),
+          color("output", &C::LayoutIndicator::output),
+          color("global", &C::LayoutIndicator::global),
+      };
       static const registry::Fields<C::TabBar> tabBar{
           color("background", &C::TabBar::background),
           color("text", &C::TabBar::text),
@@ -84,6 +89,7 @@ namespace umbriel {
           color("shadow", &C::shadow),
           registry::table("border", &C::border, border),
           registry::table("overview", &C::overview, overview),
+          registry::table("layout_indicator", &C::layoutIndicator, layoutIndicator),
           registry::table("tab_bar", &C::tabBar, tabBar),
           registry::table("title_bar", &C::titleBar, titleBar),
       };

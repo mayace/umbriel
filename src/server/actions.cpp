@@ -1836,7 +1836,7 @@ namespace umbriel {
       if (!changed) {
         return true;
       }
-      server.overlays().layoutIndicator().show(server, *workspace);
+      server.overlays().layoutIndicator().show(server, *workspace, arg->scope);
       // The layout behind an interactive tiled resize is being replaced; drop
       // the stale session, same as the config-reload layout swap.
       server.cursor()->cancelStaleTiledResize();
