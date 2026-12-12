@@ -20,6 +20,10 @@ duration_ms = 100
 
 [layout.scrolling]
 default_extent_fraction = 0.5
+
+[keybinds]
+"Mod+WheelUp" = "window-focus-left"
+"Mod+WheelDown" = "window-focus-right"
 EOF
 "$UMBRIEL" msg config-reload > /dev/null
 
@@ -118,5 +122,35 @@ pointer notch 1
 "$UMBRIEL" msg overview-toggle deck > /dev/null
 "$UMBRIEL" settle
 expect_focus spread-left "Deck wheel navigation did not follow reordered columns"
+
+# Reordered Deck: spread-right, spread-left. Only Tab and Shift+Tab wrap.
+deck_pick() {
+  local expected=$1
+  shift
+  "$UMBRIEL" msg overview-open deck > /dev/null
+  pointer keyboard-only "$@" tap 28
+  "$UMBRIEL" settle
+  expect_focus "$expected" "Deck selection failed for $*"
+}
+deck_pick spread-right tap 15 # Tab from the last tile
+deck_pick spread-left mod shift tap 15 mod none # Shift+Tab from the first tile
+deck_pick spread-right tap 35 tap 35 # h stops at the first tile
+deck_pick spread-left tap 38 tap 38 # l stops at the last tile
+
+pointer mod logo notch -1 mod none
+"$UMBRIEL" settle
+expect_focus spread-right "Mod+WheelUp did not switch tiles directly"
+pointer mod logo notch 1 mod none
+"$UMBRIEL" settle
+expect_focus spread-left "Mod+WheelDown did not switch tiles directly"
+
+# The sixth tile starts a second row. The extra window on workspace 2 is not a Deck candidate.
+for i in 3 4 5 6; do
+  "$UMBRIEL_UNMAP_CLIENT" "deck-$i" 1200 700 > /dev/null 2>&1 &
+  wait_for_windows "$((i + 1))"
+done
+"$UMBRIEL" settle
+deck_pick spread-right tap 37 # k
+deck_pick deck-6 tap 36 # j
 
 echo "spread and Deck keyboard selection, cancellation, workspace isolation and wheel navigation verified"

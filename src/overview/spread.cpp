@@ -412,8 +412,8 @@ namespace umbriel {
       }
       return true;
     }
-    const bool horizontal =
-        keysym == XKB_KEY_Left || keysym == XKB_KEY_Right || keysym == XKB_KEY_Tab || keysym == XKB_KEY_ISO_Left_Tab;
+    const bool cycle = keysym == XKB_KEY_Tab || keysym == XKB_KEY_ISO_Left_Tab;
+    const bool horizontal = keysym == XKB_KEY_Left || keysym == XKB_KEY_Right || cycle;
     const bool vertical = keysym == XKB_KEY_Up || keysym == XKB_KEY_Down;
     if (!horizontal && !vertical) {
       return false;
@@ -426,14 +426,14 @@ namespace umbriel {
         std::ranges::find_if(m_spreadOrder, [this](const Card* card) { return card->view == m_spreadSelected; });
     const size_t index = current != m_spreadOrder.end() ? static_cast<size_t>(current - m_spreadOrder.begin()) : 0;
     const size_t count = m_spreadOrder.size();
-    if (m_deck) {
+    if (m_deck && !cycle) {
       const size_t step = vertical ? m_spreadColumns : 1;
       if (backwards ? index >= step : index + step < count) {
         selectSpreadCard(m_spreadOrder[backwards ? index - step : index + step]);
       }
       return true;
     }
-    if (!config().overview.spread.allOutputs && keysym != XKB_KEY_Tab && keysym != XKB_KEY_ISO_Left_Tab) {
+    if (!config().overview.spread.allOutputs && !cycle) {
       std::vector<SpreadBox> cells;
       cells.reserve(count);
       for (const Card* card : m_spreadOrder) {

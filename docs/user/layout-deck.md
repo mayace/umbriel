@@ -13,6 +13,8 @@ New tiles go immediately to the right of the focused tile. Use `window-focus-lef
 
 Each tile has its own column. Unlike [scrolling](layout-scrolling.md), Deck does not allow free panning, tile resizing, stacking rows or tab groups. Use `workspace-set-layout toggle scrolling deck` to switch between the two layouts.
 
+The packaged [wheel bindings](keybinds.md#example-scroll-wheel-navigation) also switch tiles directly without opening the selector: **Mod+WheelUp** focuses left and **Mod+WheelDown** focuses right.
+
 ## Local overview
 
 Run `umbriel msg overview-open deck` or add a binding:
@@ -24,6 +26,8 @@ Run `umbriel msg overview-open deck` or add a binding:
 
 The floating selector shows live previews of the current workspace’s tiles in Deck order. It skips floating windows and does nothing on an empty Deck or in another layout.
 
-- **Left/Right** or the mouse wheel moves the highlight without switching windows.
+- **H/L**, **Left/Right**, or the mouse wheel moves the highlight through Deck order, stopping at either end.
+- **J/K** or **Down/Up** moves one row down or up when there is a preview in the same column.
+- **Tab** selects the next preview and **Shift+Tab** selects the previous one. Both wrap around.
 - **Enter**, clicking a preview, or pressing the toggle again focuses the highlighted tile.
 - **Escape** or clicking outside the previews cancels the selection.

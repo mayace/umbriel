@@ -4174,6 +4174,21 @@ namespace umbriel {
     if (!interactive()) {
       return false;
     }
+    if (m_deck) {
+      // Deck has no shortcut badges, so its plain navigation keys are unambiguous.
+      switch (xkb_keysym_to_lower(keysym)) {
+      case XKB_KEY_h:
+        return handleSpreadKey(XKB_KEY_Left);
+      case XKB_KEY_j:
+        return handleSpreadKey(XKB_KEY_Down);
+      case XKB_KEY_k:
+        return handleSpreadKey(XKB_KEY_Up);
+      case XKB_KEY_l:
+        return handleSpreadKey(XKB_KEY_Right);
+      default:
+        return handleSpreadKey(keysym);
+      }
+    }
     if (handleShortcutKey(keysym)) {
       return true;
     }
