@@ -2,6 +2,7 @@
 #include "input/cursor.h"
 #include "output/output.h"
 #include "overview/overview.h"
+#include "scene/color.h"
 #include "server/actions.h"
 #include "server/server.h"
 #include "view/view.h"
@@ -89,6 +90,9 @@ namespace umbriel {
       pose.opacity = static_cast<float>(config().appearance.dragOpacity);
       pose.clip = std::nullopt;
     }
+    if (m_deck && card.view != m_spreadSelected) {
+      pose.opacity *= 0.7F;
+    }
     pose.shadowAlpha = pose.opacity;
     return pose;
   }
@@ -165,7 +169,70 @@ namespace umbriel {
     );
   }
 
+  void Overview::refreshDeckLayout() {
+    m_spreadLayoutDirty = false;
+    m_spreadOrder.clear();
+    OutputState* state = stateFor(m_spreadOutput);
+    if (state == nullptr) {
+      return;
+    }
+    Workspace* workspace = state->output->workspaceGroup()->active();
+    for (const auto& card : state->cards) {
+      card->spread.included = false;
+    }
+    // Stacking order and focus history must not affect the order of the selector.
+    if (workspace != nullptr && workspace->layoutMode() == LayoutMode::Deck) {
+      for (const Column& column : workspace->layout().columns()) {
+        if (Card* card = findCard(column.views.front())) {
+          card->spread.included = true;
+          m_spreadOrder.push_back(card);
+        }
+      }
+    }
+    const size_t count = m_spreadOrder.size();
+    wlr_scene_rect* panel = state->backgroundTint;
+    wlr_scene_node_set_enabled(&panel->node, count != 0);
+    if (count == 0) {
+      m_spreadSelected = nullptr;
+      return;
+    }
+    if (std::ranges::none_of(m_spreadOrder, [this](const Card* card) { return card->view == m_spreadSelected; })) {
+      m_spreadSelected = m_spreadOrder.front()->view;
+    }
+    const wlr_box area = workspace->usableArea();
+    m_spreadColumns = std::min(count, std::max<size_t>(5, static_cast<size_t>(std::ceil(std::sqrt(count)))));
+    const size_t rows = (count + m_spreadColumns - 1) / m_spreadColumns;
+    const double width = std::min(264.0, 0.88 * area.width / static_cast<double>(m_spreadColumns));
+    const double height = std::min(width * 0.62, 0.75 * area.height / static_cast<double>(rows));
+    const double gap = std::min(8.0, height * 0.1);
+    const double x = area.x + (area.width - width * static_cast<double>(m_spreadColumns)) / 2;
+    const double y = area.y + (area.height - height * static_cast<double>(rows)) / 2;
+    auto color = config().colors.overview.backgroundTint;
+    color[3] = 0.94F;
+    std::array<float, 4> background{};
+    premultiplied(background.data(), color, 1.0F);
+    wlr_scene_rect_set_color(panel, background.data());
+    wlr_scene_rect_set_corner_radius(panel, 14);
+    wlr_scene_node_set_position(&panel->node, static_cast<int>(x - gap), static_cast<int>(y - gap));
+    wlr_scene_rect_set_size(
+        panel, static_cast<int>(width * static_cast<double>(m_spreadColumns) + 2 * gap),
+        static_cast<int>(height * static_cast<double>(rows) + 2 * gap)
+    );
+    for (size_t i = 0; i < count; ++i) {
+      auto& spread = m_spreadOrder[i]->spread;
+      spread.cell = {
+          x + static_cast<double>(i % m_spreadColumns) * width + gap,
+          y + static_cast<double>(i / m_spreadColumns) * height + gap, width - 2 * gap, height - 2 * gap
+      };
+      spread.cellFrom = spread.cell;
+    }
+  }
+
   void Overview::refreshSpreadLayout() {
+    if (m_deck) {
+      refreshDeckLayout();
+      return;
+    }
     m_spreadLayoutDirty = false;
     m_spreadOrder.clear();
     std::vector<SpreadBox> outputs;
@@ -259,7 +326,7 @@ namespace umbriel {
     Card* hit = closeHit ? closeTarget : cardAt(lx, ly);
     // Cards draw above the strip, so they win the hit.
     Workspace* tile = hit == nullptr ? stripTileAt(lx, ly) : nullptr;
-    if (button != BTN_LEFT && button != BTN_MIDDLE) {
+    if (button != BTN_LEFT && (m_deck || button != BTN_MIDDLE)) {
       return true;
     }
     if (pressed) {
@@ -359,6 +426,13 @@ namespace umbriel {
         std::ranges::find_if(m_spreadOrder, [this](const Card* card) { return card->view == m_spreadSelected; });
     const size_t index = current != m_spreadOrder.end() ? static_cast<size_t>(current - m_spreadOrder.begin()) : 0;
     const size_t count = m_spreadOrder.size();
+    if (m_deck) {
+      const size_t step = vertical ? m_spreadColumns : 1;
+      if (backwards ? index >= step : index + step < count) {
+        selectSpreadCard(m_spreadOrder[backwards ? index - step : index + step]);
+      }
+      return true;
+    }
     if (!config().overview.spread.allOutputs && keysym != XKB_KEY_Tab && keysym != XKB_KEY_ISO_Left_Tab) {
       std::vector<SpreadBox> cells;
       cells.reserve(count);

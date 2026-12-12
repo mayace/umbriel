@@ -496,7 +496,7 @@ namespace {
     case ActionArgKind::SkipConfirmation:
       return {"", " skip-confirmation"};
     case ActionArgKind::OverviewMode:
-      return {"", " spread"};
+      return {"", " spread", " deck"};
     case ActionArgKind::SdrWhite:
       return {" 200", " 300 --output DP-1"};
     case ActionArgKind::LayoutMode:

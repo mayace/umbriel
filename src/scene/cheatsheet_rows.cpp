@@ -332,8 +332,9 @@ namespace {
         }
         return name;
       case umbriel::ActionArgKind::OverviewMode:
-        if (const auto* mode = umbriel::payloadIf<umbriel::OverviewModeArg>(bind); mode != nullptr && mode->spread) {
-          return name + " spread";
+        if (const auto* mode = umbriel::payloadIf<umbriel::OverviewModeArg>(bind);
+            mode != nullptr && mode->mode != umbriel::OverviewMode::Workspaces) {
+          return name + " " + std::string(umbriel::overviewModeName(mode->mode));
         }
         return name;
       case umbriel::ActionArgKind::SdrWhite:

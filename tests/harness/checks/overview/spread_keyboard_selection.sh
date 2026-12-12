@@ -95,4 +95,28 @@ expect_focus spread-right "Escape activated the selected window instead of cance
 "$UMBRIEL" settle
 expect_focus spread-right "overview-close restored the IPC focus instead of the highlighted card"
 
-echo "spread keyboard selection survives stationary pointer events, real motion still selects a card, closing activates the highlighted card, and Escape cancels it"
+# Deck uses column order, not stacking order, and must never select another workspace's window.
+"$UMBRIEL" msg workspace-set-layout deck > /dev/null
+"$UMBRIEL" msg workspace-switch --index 2 > /dev/null
+"$UMBRIEL_UNMAP_CLIENT" other-workspace 1200 700 > /dev/null 2>&1 &
+wait_for_windows 3
+"$UMBRIEL" msg workspace-switch --index 1 > /dev/null
+"$UMBRIEL" msg window-focus "$left_id" > /dev/null
+"$UMBRIEL" settle
+"$UMBRIEL" msg overview-open deck > /dev/null
+pointer keyboard-only tap 106 tap 1 # Right, Escape
+"$UMBRIEL" settle
+expect_focus spread-left "Deck cancellation changed focus"
+"$UMBRIEL" msg overview-open deck > /dev/null
+pointer keyboard-only tap 106 tap 106 tap 28 # Right twice stops at the last tile, Enter commits.
+"$UMBRIEL" settle
+expect_focus spread-right "Deck navigation left the workspace or used focus order"
+"$UMBRIEL" msg window-move-left > /dev/null
+"$UMBRIEL" settle
+"$UMBRIEL" msg overview-toggle deck > /dev/null
+pointer notch 1
+"$UMBRIEL" msg overview-toggle deck > /dev/null
+"$UMBRIEL" settle
+expect_focus spread-left "Deck wheel navigation did not follow reordered columns"
+
+echo "spread and Deck keyboard selection, cancellation, workspace isolation and wheel navigation verified"

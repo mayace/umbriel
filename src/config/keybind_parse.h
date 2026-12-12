@@ -331,8 +331,9 @@ namespace umbriel {
     bool skipConfirmation = false;
     bool operator==(const QuitArg&) const = default;
   };
+  enum class OverviewMode { Workspaces, Spread, Deck };
   struct OverviewModeArg {
-    bool spread = false; // the window spread instead of the workspace overview
+    OverviewMode mode = OverviewMode::Workspaces;
     bool operator==(const OverviewModeArg&) const = default;
   };
   struct SdrWhiteArg {
@@ -499,8 +500,10 @@ namespace umbriel {
   std::string_view layoutModeName(LayoutMode mode);
   // `session-quit`'s only word.
   inline constexpr std::string_view kSkipConfirmationWord = "skip-confirmation";
-  // `overview-open` and `overview-toggle`: the window spread, matching the overview event's `mode`.
-  inline constexpr std::string_view kOverviewSpreadWord = "spread";
+  constexpr std::string_view overviewModeName(OverviewMode mode) {
+    return mode == OverviewMode::Deck ? "deck" : mode == OverviewMode::Spread ? "spread" : "workspaces";
+  }
+  std::optional<OverviewMode> overviewModeNamed(std::string_view word);
   // `workspace-set-layout`'s cycle keyword.
   inline constexpr std::string_view kLayoutModeToggleWord = "toggle";
   // `workspace-move-to-output`'s destination word for the output under the pointer.

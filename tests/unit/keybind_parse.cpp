@@ -208,11 +208,15 @@ UMBRIEL_TEST(overviewActionsTakeAnOptionalSpreadMode) {
   Keybind bind;
   CHECK(parseAction("overview-toggle", bind));
   const auto* plain = umbriel::payloadIf<umbriel::OverviewModeArg>(bind);
-  CHECK(plain == nullptr || !plain->spread);
+  CHECK(plain == nullptr || plain->mode == umbriel::OverviewMode::Workspaces);
   CHECK(parseAction("overview-open spread", bind));
   CHECK(bind.action == KeybindAction::OverviewOpen);
   const auto* spread = umbriel::payloadIf<umbriel::OverviewModeArg>(bind);
-  CHECK(spread != nullptr && spread->spread);
+  CHECK(spread != nullptr && spread->mode == umbriel::OverviewMode::Spread);
+  CHECK(parseAction("overview-toggle deck", bind));
+  const auto* deck = umbriel::payloadIf<umbriel::OverviewModeArg>(bind);
+  CHECK(deck != nullptr && deck->mode == umbriel::OverviewMode::Deck);
+  CHECK(!parseAction("overview-close deck", bind));
   CHECK(!parseAction("overview-close spread", bind));
 }
 
@@ -942,7 +946,7 @@ UMBRIEL_TEST(rejectsUnknownActions) {
   CHECK(!parseAction("window-clos", bind));                // truncated
   CHECK(!parseAction("window-close-extra", bind));         // superstring
   CHECK(!parseAction("overview-open arg", bind));          // takes no argument
-  CHECK(!parseAction("overview-toggle workspaces", bind)); // only `spread` names a mode
+  CHECK(!parseAction("overview-toggle workspaces", bind)); // the default mode is implicit
   CHECK(!parseAction("window-focus", bind));               // requires an argument
   CHECK(!parseAction("window-focus ''", bind));            // requires a non-empty argument
   CHECK(!parseAction("spawn", bind));                      // requires an argument
@@ -1256,7 +1260,7 @@ UMBRIEL_TEST(everyAdvertisedActionParsesWithItsDeclaredArgument) {
     case ActionArgKind::SkipConfirmation:
       return "[skip-confirmation]";
     case ActionArgKind::OverviewMode:
-      return "[spread]";
+      return "[spread|deck]";
     case ActionArgKind::WindowMoveTo:
       return "<anchor> <x> <y> [--window <window-id>]";
     case ActionArgKind::WindowMoveBy:

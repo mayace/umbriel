@@ -62,15 +62,17 @@ namespace umbriel {
     // as `open`, so clients drop overview-scoped surfaces while the windows are still hidden.
     bool interactive() const { return m_active && !m_closing; }
     bool spread() const { return m_spread; }
+    OverviewMode mode() const {
+      return m_deck ? OverviewMode::Deck : m_spread ? OverviewMode::Spread : OverviewMode::Workspaces;
+    }
     // True while a card mirrors `view`, so its client must keep drawing although its real frame is hidden.
     bool presentsLive(const View* view) const;
 
-    // Open the workspace overview, or with `spread` the window spread. Opening one mode while the other is up switches
-    // to it at once.
-    void open(bool spread = false);
+    // Opening a different overview switches to it at once.
+    void open(OverviewMode mode = OverviewMode::Workspaces);
     // Close whichever mode is open, otherwise open the requested one. Switching modes is `open`'s job: a toggle never
     // restarts the opening animation of an overview that is already up.
-    void toggle(bool spread = false);
+    void toggle(OverviewMode mode = OverviewMode::Workspaces);
     // Zoom back into each output's active workspace, restoring normal focus. The spread activates its highlighted
     // window instead.
     void close();
@@ -484,6 +486,7 @@ namespace umbriel {
     ) const;
     SpreadBox spreadCardOrigin(const Card& card) const;
     void refreshSpreadLayout();
+    void refreshDeckLayout();
     // Every workspace background of an output: the filmstrip rows, then the strip tiles' miniatures.
     template <typename State, typename Visit> static void forEachBackground(State& state, Visit&& visit) {
       for (auto& background : state.workspaceBackgrounds) {
@@ -578,6 +581,7 @@ namespace umbriel {
     std::vector<std::unique_ptr<OutputState>> m_outputs;
 
     bool m_spread = false;
+    bool m_deck = false; // Local spread over the visible Deck workspace.
     bool m_spreadLayoutDirty = true;
     bool m_spreadClosePressed = false;
     bool m_spreadBackgroundPressed = false;

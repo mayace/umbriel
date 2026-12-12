@@ -2249,18 +2249,18 @@ namespace umbriel {
     }
 
     // Overlays
-    bool spreadMode(const Keybind& bind) {
-      const auto* mode = payloadIf<OverviewModeArg>(bind);
-      return mode != nullptr && mode->spread;
+    OverviewMode overviewMode(const Keybind& bind) {
+      const auto* arg = payloadIf<OverviewModeArg>(bind);
+      return arg != nullptr ? arg->mode : OverviewMode::Workspaces;
     }
 
     bool actionOverviewToggle(Server& server, const Keybind& bind, std::string* /*error*/) {
-      server.overview()->toggle(spreadMode(bind));
+      server.overview()->toggle(overviewMode(bind));
       return true;
     }
 
     bool actionOverviewOpen(Server& server, const Keybind& bind, std::string* /*error*/) {
-      server.overview()->open(spreadMode(bind));
+      server.overview()->open(overviewMode(bind));
       return true;
     }
 

@@ -471,10 +471,10 @@ namespace umbriel {
         {"output-toggle", "<output>", "Add or remove an output from the desktop", KeybindAction::OutputToggle,
          ActionArgKind::Output},
         {"overview-close", "", "Close the workspace overview or window spread", KeybindAction::OverviewClose},
-        {"overview-open", "[spread]", "Open the workspace overview, or the window spread", KeybindAction::OverviewOpen,
+        {"overview-open", "[spread|deck]", "Open an overview", KeybindAction::OverviewOpen,
          ActionArgKind::OverviewMode},
-        {"overview-toggle", "[spread]", "Open or close the workspace overview, or the window spread",
-         KeybindAction::OverviewToggle, ActionArgKind::OverviewMode},
+        {"overview-toggle", "[spread|deck]", "Open or close an overview", KeybindAction::OverviewToggle,
+         ActionArgKind::OverviewMode},
         {"scratchpad-focus-next", "[<scratchpad>]", "Focus the next visible scratchpad window",
          KeybindAction::ScratchpadFocusNext, ActionArgKind::OptionalScratchpad},
         {"scratchpad-toggle", "[<scratchpad>]", "Show or hide the selected scratchpad windows",
@@ -709,6 +709,18 @@ namespace umbriel {
   const ActionSpec* findActionSpec(std::string_view name) {
     const auto* spec = std::ranges::lower_bound(kActionSpecs, name, {}, &ActionSpec::name);
     return spec != std::ranges::end(kActionSpecs) && spec->name == name ? spec : nullptr;
+  }
+
+  std::optional<OverviewMode> overviewModeNamed(std::string_view word) {
+    if (word.empty()) {
+      return OverviewMode::Workspaces;
+    }
+    for (const auto mode : {OverviewMode::Spread, OverviewMode::Deck}) {
+      if (word == overviewModeName(mode)) {
+        return mode;
+      }
+    }
+    return std::nullopt;
   }
 
   std::optional<LayoutMode> layoutModeNamed(std::string_view name) {
@@ -1110,10 +1122,11 @@ namespace umbriel {
       }
       case ActionArgKind::OverviewMode: {
         const auto word = optionalWord(words);
-        if (!word || (!word->empty() && *word != kOverviewSpreadWord)) {
+        const auto mode = word ? overviewModeNamed(*word) : std::nullopt;
+        if (!mode) {
           return std::nullopt;
         }
-        return OverviewModeArg{.spread = !word->empty()};
+        return OverviewModeArg{.mode = *mode};
       }
       case ActionArgKind::SdrWhite:
         return parseSdrWhiteWords(words);

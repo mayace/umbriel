@@ -450,7 +450,8 @@ namespace umbriel {
         return CompletionOutcome::Candidates;
       case ActionArgKind::OverviewMode:
         if (index == 0) {
-          emit(kOverviewSpreadWord, "the window spread");
+          emit(overviewModeName(OverviewMode::Spread), "the window spread");
+          emit(overviewModeName(OverviewMode::Deck), "the local Deck selector");
         }
         return CompletionOutcome::Candidates;
       case ActionArgKind::LayoutMode: {

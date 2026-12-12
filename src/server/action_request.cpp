@@ -394,11 +394,12 @@ namespace umbriel {
         if (!fields.only({"mode"}) || !fields.string("mode", false, mode)) {
           return std::nullopt;
         }
-        if (!mode.empty() && mode != "workspaces" && mode != kOverviewSpreadWord) {
-          fields.fail("\"mode\" must be workspaces or spread");
+        const auto parsed = overviewModeNamed(mode == "workspaces" ? "" : mode);
+        if (!parsed) {
+          fields.fail("\"mode\" must be workspaces, spread, or deck");
           return std::nullopt;
         }
-        return OverviewModeArg{.spread = mode == kOverviewSpreadWord};
+        return OverviewModeArg{.mode = *parsed};
       }
       case ActionArgKind::SdrWhite: {
         SdrWhiteArg arg;
@@ -570,8 +571,8 @@ namespace umbriel {
               request["skip_confirmation"] = true;
             }
           } else if constexpr (std::is_same_v<Arg, OverviewModeArg>) {
-            if (arg.spread) {
-              request["mode"] = kOverviewSpreadWord;
+            if (arg.mode != OverviewMode::Workspaces) {
+              request["mode"] = overviewModeName(arg.mode);
             }
           } else if constexpr (
               std::is_same_v<Arg, EffectWindowArg>
