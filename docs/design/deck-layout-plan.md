@@ -93,10 +93,12 @@ caption_position = "inside"
 - [x] Add `numbered_shortcuts` and `show_numbers` to `[overview.deck]`, both enabled by default.
 - [x] Verify reordering, hidden badges, disabled shortcuts and navigation beyond the numbered range. Document usage.
 
-#### 5B — Searchable selector
+#### 5B — Searchable selector (complete)
 
-- [ ] Add an Emacs-inspired search mode to filter previews by window title or application without reordering Deck.
-- [ ] Keep typing separate from navigation shortcuts. Support keyboard selection, confirmation and cancellation.
+- [x] Add an Emacs-inspired search mode to filter previews by window title or application without reordering Deck.
+- [x] Keep typing separate from navigation shortcuts. Support keyboard selection, confirmation and cancellation.
+
+`Ctrl+S` or `/` starts case-insensitive substring search over titles and app IDs. H/J/K/L and digits type text; Backspace edits. Use arrows, Tab/Shift+Tab or repeated Ctrl+S to navigate. Enter confirms a match, Ctrl+G returns to the full selector, and Escape cancels the selector.
 
 #### 5C — Application grouping
 
@@ -128,3 +130,4 @@ Start only when Deck is approved for release. Until then, keep new documentation
 - Phase 4C: 192 Meson tests and 13 animation/overview checks passed. A frozen-clock headless probe verified instant switching, 50% blending, directional slides including nonadjacent jumps, rapid reversal, and interruption by overview, layout changes and window closure. The selector remains instant.
 - Phase 4D: 192 Meson tests, 16 harness checks and three temporary Deck probes passed. All 22 headless captures matched their pre-refactor checksums. See `docs/design/deck-maintenance.md` for the sync procedure. Shared lifecycle hooks still need review after upstream changes.
 - Phase 5A: 192 Meson tests and six overview checks passed, including `overview/deck_numbers`. An 11-tile headless probe confirmed badges `1`–`9`, `0`, no badge on the eleventh preview, and matching captures when badges were hidden or shortcuts disabled. Deck numbering is independent of global overview shortcuts.
+- Phase 5B: 192 Meson tests and 19 harness checks passed, including `overview/deck_search`. A frozen-clock probe verified focus, final tile visibility and scrolling order after reversing a jump and cancelling search in all three animation modes.

@@ -460,7 +460,9 @@ namespace umbriel {
         if (overview != nullptr && overview->interactive()) {
           if (plain == WLR_MODIFIER_SHIFT && overview->mode() == OverviewMode::Deck && rawSym == XKB_KEY_Tab) {
             handled = overview->handleFallbackKey(XKB_KEY_ISO_Left_Tab);
-          } else if (plain == 0) {
+          } else if (plain == WLR_MODIFIER_CTRL && overview->mode() == OverviewMode::Deck) {
+            handled = overview->handleDeckControlKey(rawSym);
+          } else if (plain == 0 || (plain == WLR_MODIFIER_SHIFT && overview->deckSearching())) {
             for (int i = 0; i < nsyms && !handled; ++i) {
               handled = overview->handleFallbackKey(syms[i]);
             }

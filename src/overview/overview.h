@@ -136,6 +136,8 @@ namespace umbriel {
     void handleTouchpadAxis(wlr_pointer* pointer, bool vertical, double delta, uint32_t timeMsec, double lx, double ly);
     void handleTouchpadFrame();
     bool handleFallbackKey(uint32_t keysym);
+    bool deckSearching() const { return m_deckQuery.has_value(); }
+    bool handleDeckControlKey(uint32_t keysym);
     // Clear pending badge input for directional focus while interactive. Configured
     // actions retain their regular handlers throughout the closing animation.
     bool handleKeybindAction(KeybindAction action);
@@ -355,6 +357,7 @@ namespace umbriel {
       wlr_scene_tree* tree = nullptr;
       wlr_scene_blur* backgroundBlur = nullptr;
       wlr_scene_rect* backgroundTint = nullptr;
+      wlr_scene_buffer* deckPrompt = nullptr;
       // Card shadows the real scene draws below every tile, above the workspace backgrounds and below every card.
       wlr_scene_tree* tileShadows = nullptr;
       std::vector<WorkspaceBackground> workspaceBackgrounds;
@@ -494,6 +497,8 @@ namespace umbriel {
     Output* deckOutput() const;
     void refreshDeckLayout();
     bool handleDeckKey(uint32_t keysym);
+    void updateDeckQuery(std::optional<std::string> query);
+    void renderDeckPrompt(OutputState& state, int x, int y, int width, int height);
     void ensureDeckIcon(Card& card);
     int deckCaptionSpace() const;
     int deckCaptionY(const Card& card, int pillHeight) const;
@@ -593,6 +598,7 @@ namespace umbriel {
     bool m_spread = false;
     bool m_deck = false; // Local spread over the visible Deck workspace.
     std::unique_ptr<DeckIcons> m_deckIcons;
+    std::optional<std::string> m_deckQuery; // Empty string means search is active without a filter.
     bool m_spreadLayoutDirty = true;
     bool m_spreadClosePressed = false;
     bool m_spreadBackgroundPressed = false;

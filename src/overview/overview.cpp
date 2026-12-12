@@ -2687,6 +2687,7 @@ namespace umbriel {
     }
     m_spread = false;
     m_deck = false;
+    m_deckQuery.reset();
     m_spreadOutput = nullptr;
     m_spreadSelected = nullptr;
     m_spreadOrder.clear();

@@ -4,6 +4,7 @@
 #include "overview/overview.h"
 #include "scene/cairo_buffer.h"
 #include "scene/color.h"
+#include "scene/text_buffer.h"
 #include "server/server.h"
 #include "view/view.h"
 #include "wlr.h"
@@ -12,13 +13,25 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <format>
+#include <glib.h>
 #include <string_view>
 #include <xkbcommon/xkbcommon.h>
 
 namespace umbriel {
   namespace {
     constexpr std::string_view kDeckNumbers = "1234567890";
-  }
+
+    std::string folded(const char* text) {
+      if (!text || !g_utf8_validate(text, -1, nullptr)) {
+        return {};
+      }
+      char* value = g_utf8_casefold(text, -1);
+      std::string result(value);
+      g_free(value);
+      return result;
+    }
+  } // namespace
 
   bool Overview::hasDeckTiles(const Workspace* workspace) {
     return workspace && workspace->layoutMode() == LayoutMode::Deck && !workspace->layout().columns().empty();
@@ -34,7 +47,60 @@ namespace umbriel {
     return group && hasDeckTiles(group->active()) ? output : nullptr;
   }
 
+  void Overview::updateDeckQuery(std::optional<std::string> query) {
+    m_deckQuery = std::move(query);
+    m_spreadLayoutDirty = true;
+    applyProgress();
+  }
+
+  bool Overview::handleDeckControlKey(uint32_t keysym) {
+    switch (xkb_keysym_to_lower(keysym)) {
+    case XKB_KEY_s:
+      if (deckSearching()) {
+        return handleSpreadKey(XKB_KEY_Tab);
+      }
+      updateDeckQuery(std::string{});
+      return true;
+    case XKB_KEY_g:
+      if (deckSearching()) {
+        updateDeckQuery(std::nullopt);
+        return true;
+      }
+      break;
+    }
+    return false;
+  }
+
   bool Overview::handleDeckKey(uint32_t keysym) {
+    if (m_deckQuery) {
+      if (keysym == XKB_KEY_BackSpace) {
+        const auto& query = *m_deckQuery;
+        if (!query.empty()) {
+          const char* last = g_utf8_prev_char(query.data() + query.size());
+          updateDeckQuery(std::string(query.data(), last));
+        }
+        return true;
+      }
+      // Delete normally closes a window. Never treat it as a close request while editing.
+      if (keysym == XKB_KEY_Delete) {
+        return true;
+      }
+      if (g_unichar_isprint(xkb_keysym_to_utf32(keysym))) {
+        char text[8]{};
+        if (xkb_keysym_to_utf8(keysym, text, sizeof(text)) > 0) {
+          updateDeckQuery(*m_deckQuery + text);
+        }
+        return true;
+      }
+      if ((keysym == XKB_KEY_Return || keysym == XKB_KEY_KP_Enter) && m_spreadOrder.empty()) {
+        return true;
+      }
+      return handleSpreadKey(keysym);
+    }
+    if (keysym == XKB_KEY_slash) {
+      updateDeckQuery(std::string{});
+      return true;
+    }
     // Both the number row and the numeric keypad produce digit characters.
     const auto digit = xkb_keysym_to_utf32(keysym);
     if (config().overview.deck.numberedShortcuts && digit >= '0' && digit <= '9') {
@@ -122,6 +188,41 @@ namespace umbriel {
     }
   }
 
+  void Overview::renderDeckPrompt(OutputState& state, int x, int y, int width, int height) {
+    if (state.deckPrompt) {
+      wlr_scene_node_destroy(&state.deckPrompt->node);
+      state.deckPrompt = nullptr;
+    }
+    if (!m_deckQuery || width <= 0 || height <= 0) {
+      return;
+    }
+    const auto label = m_spreadOrder.empty() ? "No matches" : "I-search";
+    auto text = renderTextBuffer({
+        .markup = std::format(
+            "<span foreground='{}'><b>{}:</b> {}▏</span>", rgbaHex(config().colors.textPrimary), label,
+            escapeMarkup(*m_deckQuery)
+        ),
+        .font = config().appearance.titleBar.font,
+        .maxWidth = width,
+        .padding = 0,
+        .scale = std::ceil(state.output->wlr()->scale),
+        .ellipsize = true,
+        .bgA = 0.0,
+    });
+    if (!text.buffer) {
+      return;
+    }
+    state.deckPrompt = wlr_scene_buffer_create(state.tree, text.buffer);
+    wlr_buffer_drop(text.buffer);
+    if (auto* prompt = state.deckPrompt) {
+      prompt->point_accepts_input = [](wlr_scene_buffer*, double*, double*) { return false; };
+      wlr_scene_buffer_set_dest_size(prompt, text.logicalWidth, text.logicalHeight);
+      wlr_scene_node_set_position(
+          &prompt->node, x + (width - text.logicalWidth) / 2, y + (height - text.logicalHeight) / 2
+      );
+    }
+  }
+
   void Overview::refreshDeckLayout() {
     m_spreadLayoutDirty = false;
     m_spreadOrder.clear();
@@ -133,10 +234,16 @@ namespace umbriel {
     for (const auto& card : state->cards) {
       card->spread.included = false;
     }
+    const auto query = m_deckQuery ? folded(m_deckQuery->c_str()) : std::string{};
     // Stacking order and focus history must not affect the order of the selector.
     if (hasDeckTiles(workspace)) {
       for (const Column& column : workspace->layout().columns()) {
         if (Card* card = findCard(column.views.front())) {
+          if (!query.empty()
+              && !folded(card->view->title()).contains(query)
+              && !folded(card->view->appId()).contains(query)) {
+            continue;
+          }
           card->spread.included = true;
           m_spreadOrder.push_back(card);
         }
@@ -144,23 +251,26 @@ namespace umbriel {
     }
     const size_t count = m_spreadOrder.size();
     wlr_scene_rect* panel = state->backgroundTint;
-    wlr_scene_node_set_enabled(&panel->node, count != 0);
-    if (count == 0) {
+    wlr_scene_node_set_enabled(&panel->node, count != 0 || deckSearching());
+    if (count == 0 && !deckSearching()) {
       m_spreadSelected = nullptr;
+      renderDeckPrompt(*state, 0, 0, 0, 0);
       return;
     }
     if (std::ranges::none_of(m_spreadOrder, [this](const Card* card) { return card->view == m_spreadSelected; })) {
-      m_spreadSelected = m_spreadOrder.front()->view;
+      m_spreadSelected = count ? m_spreadOrder.front()->view : nullptr;
     }
     const wlr_box area = workspace->usableArea();
     using Deck = Config::Overview::Deck;
     const auto& deck = config().overview.deck;
     const size_t columns = deck.maxColumns ? static_cast<size_t>(*deck.maxColumns)
                                            : std::max<size_t>(5, static_cast<size_t>(std::ceil(std::sqrt(count))));
-    m_spreadColumns = std::min(count, columns);
+    // An empty result still needs one cell's width for the prompt, but no preview rows.
+    m_spreadColumns = std::max<size_t>(1, std::min(count, columns));
     const double rows = static_cast<double>((count + m_spreadColumns - 1) / m_spreadColumns);
     const double width = std::min<double>(deck.previewWidth, 0.88 * area.width / static_cast<double>(m_spreadColumns));
-    const double rowLimit = 0.75 * area.height / rows;
+    const double promptHeight = deckSearching() ? std::min(36.0, area.height * 0.2) : 0.0;
+    const double rowLimit = (0.75 * area.height - promptHeight) / std::max(1.0, rows);
     // Keep at least half of a crowded row for the live preview.
     m_deckCaptionSpace = deckCaptionSpace();
     if (m_deckCaptionSpace > rowLimit / 2) {
@@ -174,7 +284,7 @@ namespace umbriel {
          area.height * 0.06}
     );
     const double gridWidth = width * static_cast<double>(m_spreadColumns);
-    const double gridHeight = height * rows;
+    const double gridHeight = height * rows + promptHeight;
     const auto offset = [gap](double free, bool start, bool end) {
       const double inset = std::min(free / 2, gap + 16);
       return start ? inset : end ? free - inset : free / 2;
@@ -193,10 +303,13 @@ namespace umbriel {
     );
     wlr_scene_node_set_position(&panel->node, static_cast<int>(x - gap), static_cast<int>(y - gap));
     wlr_scene_rect_set_size(panel, static_cast<int>(gridWidth + 2 * gap), static_cast<int>(gridHeight + 2 * gap));
+    renderDeckPrompt(
+        *state, static_cast<int>(x), static_cast<int>(y), static_cast<int>(gridWidth), static_cast<int>(promptHeight)
+    );
     for (size_t i = 0; i < count; ++i) {
       // Numbers belong to positions, not windows. Reassign on every grid change, even a pure reorder.
       Card& card = *m_spreadOrder[i];
-      const auto label = deck.numberedShortcuts && deck.showNumbers && i < kDeckNumbers.size()
+      const auto label = !deckSearching() && deck.numberedShortcuts && deck.showNumbers && i < kDeckNumbers.size()
           ? kDeckNumbers.substr(i, 1)
           : std::string_view{};
       if (card.shortcut != label) {
@@ -207,6 +320,7 @@ namespace umbriel {
       spread.cell = {
           x + static_cast<double>(i % m_spreadColumns) * width + gap,
           y
+              + promptHeight
               + static_cast<double>(i / m_spreadColumns) * height
               + gap
               + (deck.captionPosition == Deck::Caption::Above ? m_deckCaptionSpace : 0),
