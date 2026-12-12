@@ -41,6 +41,7 @@ Run `umbriel msg overview-open deck` or add a binding:
 
 The floating selector shows live previews of the current workspace’s tiles in Deck order. It skips floating windows and does nothing on an empty Deck or in another layout.
 
+- **1–9** focus the corresponding tile immediately and close the selector. **0** selects the tenth tile. Numbers follow Deck order, not focus history. An unused number leaves the selector open.
 - **H/L**, **Left/Right**, or the mouse wheel moves the highlight through Deck order, stopping at either end.
 - **J/K** or **Down/Up** moves one row down or up when there is a preview in the same column.
 - **Tab** selects the next preview and **Shift+Tab** selects the previous one. Both wrap around.
@@ -59,6 +60,8 @@ corner_radius = 14
 background_opacity = 0.94
 position = "center"          # center, top, bottom, left, right
 # max_columns = 5           # Omit for automatic wrapping.
+numbered_shortcuts = true
+show_numbers = true
 show_icons = true
 icon_size = 16
 show_titles = true
@@ -66,6 +69,8 @@ caption_position = "inside" # inside, above, below
 ```
 
 Sizes are in logical pixels. `preview_width` includes the preview’s share of the gap. The selector shrinks cells and gaps to fit the usable workspace. `corner_radius` and `background_opacity` (0–1) apply to the panel behind the previews. `max_columns` sets how many previews fit in a row before wrapping; it never changes Deck order.
+
+Set `show_numbers = false` to hide the badges while keeping number keys active. Set `numbered_shortcuts = false` to disable both. These settings are independent of `[overview].shortcuts` and `shortcut_keys`. Use the usual navigation keys or mouse for tiles beyond ten.
 
 `show_icons` and `show_titles` each inherit `[overview].titles` when omitted. For icon-only captions, set `show_icons = true` and `show_titles = false`. Outside captions reserve space in each row and are hidden if space is too tight.
 

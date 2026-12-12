@@ -862,8 +862,12 @@ namespace umbriel {
     const bool withText = wantText && controls.caption != nullptr;
     const int pillW = (withText ? controls.caption->dst_width : 0) + iconSpace + 2 * kBadgeMargin;
     const int pillH = std::max(withText ? controls.caption->dst_height : 0, withIcon ? iconSize : 0) + kBadgeMargin;
-    const bool fits = placement == Caption::Inside ? height >= pillH + (closeShown ? closeSize : 0) + 3 * kBadgeMargin
-                                                   : m_deckCaptionSpace >= pillH;
+    // A small Deck preview may have room for the number or the caption, but not both.
+    const int topInset = m_deck && card.badge && card.badge->node.enabled
+        ? std::max(0, card.badgeHeight - titleBarHeight)
+        : (closeShown ? closeSize : 0);
+    const bool fits =
+        placement == Caption::Inside ? height >= pillH + topInset + 3 * kBadgeMargin : m_deckCaptionSpace >= pillH;
     const bool captionOn = fits && (withText || withIcon);
     if (controls.caption != nullptr) {
       wlr_scene_node_set_enabled(&controls.caption->node, captionOn && withText);
@@ -2002,6 +2006,9 @@ namespace umbriel {
   }
 
   void Overview::updateShortcutAssignments() {
+    if (m_deck) {
+      return; // refreshDeckLayout owns positional labels, not the global shortcut allocator.
+    }
     const auto updateCard = [this](Card& card, std::string label) {
       const bool changed = card.shortcut != label;
       card.shortcut = std::move(label);
@@ -2018,7 +2025,7 @@ namespace umbriel {
       }
     };
 
-    if (m_deck || !m_active || m_closing || !config().overview.shortcuts || config().overview.shortcutKeys.size() < 2) {
+    if (!m_active || m_closing || !config().overview.shortcuts || config().overview.shortcutKeys.size() < 2) {
       clearAll();
       return;
     }

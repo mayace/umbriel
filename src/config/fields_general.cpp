@@ -263,6 +263,8 @@ namespace umbriel {
                {"right", D::Position::Right}}
           ),
           registry::integer("max_columns", 1, 1024, &D::maxColumns),
+          boolean("numbered_shortcuts", &D::numberedShortcuts),
+          boolean("show_numbers", &D::showNumbers),
           boolean("show_icons", &D::showIcons),
           boolean("show_titles", &D::showTitles),
           registry::integer("icon_size", 8, 128, &D::iconSize),

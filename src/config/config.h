@@ -1276,6 +1276,8 @@ namespace umbriel {
         double backgroundOpacity = 0.94;
         Position position = Position::Center;
         std::optional<int> maxColumns;
+        bool numberedShortcuts = true;
+        bool showNumbers = true;
         // Omitted flags inherit overview.titles independently.
         std::optional<bool> showIcons;
         std::optional<bool> showTitles;

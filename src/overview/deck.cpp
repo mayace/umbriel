@@ -12,9 +12,13 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <string_view>
 #include <xkbcommon/xkbcommon.h>
 
 namespace umbriel {
+  namespace {
+    constexpr std::string_view kDeckNumbers = "1234567890";
+  }
 
   bool Overview::hasDeckTiles(const Workspace* workspace) {
     return workspace && workspace->layoutMode() == LayoutMode::Deck && !workspace->layout().columns().empty();
@@ -31,6 +35,21 @@ namespace umbriel {
   }
 
   bool Overview::handleDeckKey(uint32_t keysym) {
+    // Both the number row and the numeric keypad produce digit characters.
+    const auto digit = xkb_keysym_to_utf32(keysym);
+    if (config().overview.deck.numberedShortcuts && digit >= '0' && digit <= '9') {
+      if (m_spreadLayoutDirty) {
+        refreshDeckLayout();
+      }
+      const size_t index = kDeckNumbers.find(static_cast<char>(digit));
+      if (index < m_spreadOrder.size()) {
+        View* view = m_spreadOrder[index]->view;
+        if (view->mapped()) {
+          closeToWorkspace(view->workspace(), view, true);
+        }
+      }
+      return true;
+    }
     switch (xkb_keysym_to_lower(keysym)) {
     case XKB_KEY_h:
       return handleSpreadKey(XKB_KEY_Left);
@@ -175,7 +194,16 @@ namespace umbriel {
     wlr_scene_node_set_position(&panel->node, static_cast<int>(x - gap), static_cast<int>(y - gap));
     wlr_scene_rect_set_size(panel, static_cast<int>(gridWidth + 2 * gap), static_cast<int>(gridHeight + 2 * gap));
     for (size_t i = 0; i < count; ++i) {
-      auto& spread = m_spreadOrder[i]->spread;
+      // Numbers belong to positions, not windows. Reassign on every grid change, even a pure reorder.
+      Card& card = *m_spreadOrder[i];
+      const auto label = deck.numberedShortcuts && deck.showNumbers && i < kDeckNumbers.size()
+          ? kDeckNumbers.substr(i, 1)
+          : std::string_view{};
+      if (card.shortcut != label) {
+        card.shortcut = label;
+        renderCardShortcut(card);
+      }
+      auto& spread = card.spread;
       spread.cell = {
           x + static_cast<double>(i % m_spreadColumns) * width + gap,
           y

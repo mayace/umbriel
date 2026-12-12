@@ -1298,6 +1298,8 @@ corner_radius = 8
 background_opacity = 0.5
 position = "bottom"
 max_columns = 2
+numbered_shortcuts = false
+show_numbers = false
 show_icons = true
 icon_size = 32
 show_titles = false
@@ -1310,12 +1312,14 @@ caption_position = "below"
   CHECK(deck.previewWidth == 320 && deck.gap == 0 && deck.cornerRadius == 8);
   CHECK(deck.backgroundOpacity == 0.5 && deck.position == Deck::Position::Bottom);
   CHECK(deck.maxColumns == 2 && deck.iconSize == 32);
+  CHECK(!deck.numberedShortcuts && !deck.showNumbers);
   CHECK(deck.showIcons == true && deck.showTitles == false);
   CHECK(deck.captionPosition == Deck::Caption::Below);
 
   file.write("[overview]\ntitles = false\n");
   CHECK(store.reload().success);
   CHECK(store.config().overview.deck == Deck{});
+  CHECK(store.config().overview.deck.numberedShortcuts && store.config().overview.deck.showNumbers);
 }
 
 UMBRIEL_TEST(overviewSpreadConfigurationLoadsIndependently) {
