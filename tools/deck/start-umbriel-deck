@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+set -eu
+
+# The desktop entry is machine-wide, but the service override is per user.
+if ! systemctl --user show umbriel.service -p ExecStart --value |
+    grep -Fq 'path=/opt/umbriel-deck/bin/umbriel-selector '; then
+    echo 'Umbriel Deck is not configured for this user.' >&2
+    exit 1
+fi
+
+# start-umbriel imports the login environment before starting umbriel.service.
+# exec preserves our PID through its login-shell reentry.
+export UMBRIEL_DECK_LOGIN="$$:$(< /proc/sys/kernel/random/uuid)"
+exec /usr/bin/start-umbriel

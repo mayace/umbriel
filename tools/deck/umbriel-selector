@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+set -eu
+
+# A failed login can leave the user manager running with a stale environment.
+# Only accept a token still held by the exact launcher that exported it.
+login=${UMBRIEL_DECK_LOGIN:-}
+unset UMBRIEL_DECK_LOGIN
+if [[ -n $login ]]; then
+    systemctl --user unset-environment UMBRIEL_DECK_LOGIN
+    if [[ $login =~ ^([0-9]+):[0-9a-f-]{36}$ ]] &&
+        grep -zFxq "UMBRIEL_DECK_LOGIN=$login" "/proc/${BASH_REMATCH[1]}/environ" 2>/dev/null; then
+        exec /opt/umbriel-deck/bin/umbriel -c "${XDG_CONFIG_HOME:-$HOME/.config}/umbriel/deck.toml"
+    fi
+fi
+
+# Keep systemd's main PID and notification socket for both variants.
+exec /usr/bin/umbriel

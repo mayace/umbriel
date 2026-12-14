@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=Umbriel Deck
+Comment=Umbriel with the local Deck layout
+Exec=/opt/umbriel-deck/bin/start-umbriel-deck
+Type=Application
+DesktopNames=Umbriel
