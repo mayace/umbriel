@@ -264,6 +264,7 @@ namespace umbriel {
       case ActionArgKind::Workspace:
       case ActionArgKind::WorkspaceSwitch:
       case ActionArgKind::WorkspaceDestination:
+      case ActionArgKind::WindowWorkspaceDestination:
       case ActionArgKind::WorkspaceReturnHome:
       case ActionArgKind::Output:
       case ActionArgKind::OptionalOutput:
@@ -293,6 +294,7 @@ namespace umbriel {
       case ActionArgKind::Workspace:
       case ActionArgKind::WorkspaceSwitch:
       case ActionArgKind::WorkspaceDestination:
+      case ActionArgKind::WindowWorkspaceDestination:
       case ActionArgKind::WorkspaceReturnHome:
         return 0;
       case ActionArgKind::WorkspaceMoveToOutput:
@@ -502,6 +504,7 @@ namespace umbriel {
       case ActionArgKind::Workspace:
       case ActionArgKind::WorkspaceSwitch:
       case ActionArgKind::WorkspaceDestination:
+      case ActionArgKind::WindowWorkspaceDestination:
       case ActionArgKind::WorkspaceReturnHome:
         if (index == *workspaceIndex && !workspaceByIndex && !returnAll) {
           emitWorkspace(values.workspaces.items());

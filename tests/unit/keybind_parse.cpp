@@ -582,6 +582,20 @@ UMBRIEL_TEST(parsesWorkspaceSelectors) {
   CHECK(positionValue != nullptr && positionValue->value == 2);
   CHECK(position != nullptr && position->output == "HDMI-A-1");
 
+  CHECK(position != nullptr && position->windowId.empty());
+  CHECK(parseAction("window-move-to-workspace --window w1 web --create", bind));
+  named = selector(bind);
+  CHECK(named != nullptr && named->create && named->windowId == "w1");
+  CHECK(parseAction("window-move-to-workspace-silent --index 2 --output DP-1 --window w2", bind));
+  position = selector(bind);
+  CHECK(position != nullptr && position->output == "DP-1" && position->windowId == "w2");
+  CHECK(!parseAction("window-move-to-workspace web --window", bind));
+  CHECK(!parseAction("window-move-to-workspace web --window --create", bind));
+  CHECK(!parseAction("window-move-to-workspace-silent web --window w1 --window w2", bind));
+  CHECK(!parseAction("window-move-to-workspace-silent --window w1", bind));
+  CHECK(!parseAction("column-move-to-workspace web --window w1", bind));
+  CHECK(!parseAction("workspace-switch web --window w1", bind));
+
   CHECK(parseAction("column-move-to-workspace 2 --create", bind));
   CHECK(bind.action == KeybindAction::ColumnMoveToWorkspace);
   named = selector(bind);
@@ -797,6 +811,9 @@ UMBRIEL_TEST(payloadAlternativeMatchesTheDeclaredArgKind) {
     case ActionArgKind::SkipConfirmation:
     case ActionArgKind::OverviewMode:
       break;
+    case ActionArgKind::WindowWorkspaceDestination:
+      input += " web --window w1";
+      break;
     case ActionArgKind::Command:
       input += " value";
       break;
@@ -895,6 +912,7 @@ UMBRIEL_TEST(payloadAlternativeMatchesTheDeclaredArgKind) {
       break;
     case ActionArgKind::Workspace:
     case ActionArgKind::WorkspaceSwitch:
+    case ActionArgKind::WindowWorkspaceDestination:
     case ActionArgKind::WorkspaceDestination:
       CHECK(umbriel::payloadIf<umbriel::WorkspaceArg>(bind) != nullptr);
       break;
@@ -974,6 +992,9 @@ UMBRIEL_TEST(everyActionSpecRoundTripsThroughParseAction) {
     case ActionArgKind::OptionalWindowId:
     case ActionArgKind::SkipConfirmation:
     case ActionArgKind::OverviewMode:
+      break;
+    case ActionArgKind::WindowWorkspaceDestination:
+      input += " web --window w1";
       break;
     case ActionArgKind::Command:
       input += " true";
@@ -1159,6 +1180,7 @@ UMBRIEL_TEST(everyAdvertisedActionParsesWithItsDeclaredArgument) {
       return " current --index 1 --output DP-1";
     case ActionArgKind::Workspace:
     case ActionArgKind::WorkspaceSwitch:
+    case ActionArgKind::WindowWorkspaceDestination:
     case ActionArgKind::WorkspaceDestination:
       return " web";
     case ActionArgKind::WorkspaceReturnHome:
@@ -1221,6 +1243,8 @@ UMBRIEL_TEST(everyAdvertisedActionParsesWithItsDeclaredArgument) {
       return "<name> | --index <1-64> [--output <output>]";
     case ActionArgKind::WorkspaceSwitch:
       return "<name> [--create] [--pull] | --index <1-64> [--output <output>]";
+    case ActionArgKind::WindowWorkspaceDestination:
+      return "(<name> [--create] | --index <1-64> [--output <output>]) [--window <window-id>]";
     case ActionArgKind::WorkspaceDestination:
       return "<name> [--create] | --index <1-64> [--output <output>]";
     case ActionArgKind::WorkspaceReturnHome:

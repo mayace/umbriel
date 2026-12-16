@@ -461,6 +461,8 @@ namespace {
       return {" --index 3", " --index 2 --output DP-1", " web", " 4"};
     case ActionArgKind::WorkspaceSwitch:
       return {" --index 3", " --index 2 --output DP-1", " web", " 4 --create", " web --pull", " 4 --create --pull"};
+    case ActionArgKind::WindowWorkspaceDestination:
+      return {" web", " --index 3", " --index 2 --output DP-1 --window w1", " web --create --window w2"};
     case ActionArgKind::WorkspaceDestination:
       return {" --index 3", " --index 2 --output DP-1", " web", " 4 --create"};
     case ActionArgKind::WorkspaceReturnHome:
@@ -584,6 +586,12 @@ UMBRIEL_TEST(actionRequestsRejectMalformedFieldsWithTheReason) {
       {R"({"cmd":"action","action":"window-focus"})", R"(missing "window")"},
       {R"({"cmd":"action","action":"window-focus","window":""})", R"("window" must be a non-empty string)"},
       {R"({"cmd":"action","action":"window-focus","window":7})", R"("window" must be a non-empty string)"},
+      {R"({"cmd":"action","action":"window-move-to-workspace","workspace":1,"window":""})",
+       R"("window" must be a non-empty string)"},
+      {R"({"cmd":"action","action":"window-move-to-workspace-silent","workspace":1,"window":7})",
+       R"("window" must be a non-empty string)"},
+      {R"({"cmd":"action","action":"column-move-to-workspace","workspace":1,"window":"w1"})",
+       R"(unknown field "window")"},
       {R"({"cmd":"action","action":"workspace-switch","workspace":0})", "position must be 1 to 64"},
       {R"({"cmd":"action","action":"workspace-switch","workspace":2.5})", "position number or a non-empty name"},
       {R"({"cmd":"action","action":"window-set-primary-extent","fraction":9})", R"("fraction" must be)"},

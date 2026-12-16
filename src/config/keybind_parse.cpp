@@ -614,16 +614,17 @@ namespace umbriel {
          KeybindAction::WindowMoveToOutputUp},
         {"window-move-to-scratchpad", "[<scratchpad>]", "Move the focused window into a scratchpad",
          KeybindAction::WindowMoveToScratchpad, ActionArgKind::OptionalScratchpad},
-        {"window-move-to-workspace", "<name> [--create] | --index <1-64> [--output <output>]",
-         "Move the focused window to the selected workspace", KeybindAction::WindowMoveToWorkspace,
-         ActionArgKind::WorkspaceDestination},
+        {"window-move-to-workspace", "(<name> [--create] | --index <1-64> [--output <output>]) [--window <window-id>]",
+         "Move the specified or focused window and follow it", KeybindAction::WindowMoveToWorkspace,
+         ActionArgKind::WindowWorkspaceDestination},
         {"window-move-to-workspace-next", "", "Move the focused window to the next workspace",
          KeybindAction::WindowMoveToWorkspaceNext},
         {"window-move-to-workspace-previous", "", "Move the focused window to the previous workspace",
          KeybindAction::WindowMoveToWorkspacePrevious},
-        {"window-move-to-workspace-silent", "<name> [--create] | --index <1-64> [--output <output>]",
-         "Move the focused window to the selected workspace silently", KeybindAction::WindowMoveToWorkspaceSilent,
-         ActionArgKind::WorkspaceDestination},
+        {"window-move-to-workspace-silent",
+         "(<name> [--create] | --index <1-64> [--output <output>]) [--window <window-id>]",
+         "Move the specified or focused window without following it", KeybindAction::WindowMoveToWorkspaceSilent,
+         ActionArgKind::WindowWorkspaceDestination},
         {"window-move-to-workspace-silent-next", "", "Move the focused window to the next workspace silently",
          KeybindAction::WindowMoveToWorkspaceSilentNext},
         {"window-move-to-workspace-silent-previous", "", "Move the focused window to the previous workspace silently",
@@ -765,6 +766,8 @@ namespace umbriel {
       return kActionFlagOutput | kActionFlagIndex;
     case ActionArgKind::WorkspaceSwitch:
       return kActionFlagOutput | kActionFlagIndex | kActionFlagCreate | kActionFlagPull;
+    case ActionArgKind::WindowWorkspaceDestination:
+      return kActionFlagOutput | kActionFlagIndex | kActionFlagCreate | kActionFlagWindow;
     case ActionArgKind::WorkspaceDestination:
       return kActionFlagOutput | kActionFlagIndex | kActionFlagCreate;
     case ActionArgKind::WorkspaceReturnHome:
@@ -1014,11 +1017,18 @@ namespace umbriel {
       }
       case ActionArgKind::Workspace:
       case ActionArgKind::WorkspaceSwitch:
-      case ActionArgKind::WorkspaceDestination: {
+      case ActionArgKind::WorkspaceDestination:
+      case ActionArgKind::WindowWorkspaceDestination: {
         const auto split = splitActionWords(words, actionAllowedFlags(spec.argKind));
         auto workspace = split ? parseWorkspaceSelector(*split) : std::nullopt;
         if (!workspace) {
           return std::nullopt;
+        }
+        if (split->window) {
+          if (split->window->starts_with("--")) {
+            return std::nullopt;
+          }
+          workspace->windowId = *split->window;
         }
         return std::move(*workspace);
       }

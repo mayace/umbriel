@@ -280,6 +280,7 @@ namespace umbriel {
     std::string output; // only valid with WorkspaceIndex; empty = cursor-preferred output
     bool create = false;
     bool pull = false;
+    std::string windowId{}; // only for window moves; empty keeps focused-window selection
     bool operator==(const WorkspaceArg&) const = default;
   };
   struct OutputArg {
@@ -430,6 +431,7 @@ namespace umbriel {
     Workspace,
     WorkspaceSwitch,
     WorkspaceDestination,
+    WindowWorkspaceDestination,
     WorkspaceMoveToOutput,
     WorkspaceReturnHome,
     Output,

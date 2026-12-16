@@ -224,10 +224,10 @@ Names, `--index` positions, `--create`, and `--pull` are described in [Workspace
 | `column-move-to-workspace <name> [--create] \| --index <1-64> [--output <output>]`        | Move the focused column to the selected workspace          |
 | `column-move-to-workspace-next`                                                           | Move the focused column to the next workspace              |
 | `column-move-to-workspace-previous`                                                       | Move the focused column to the previous workspace          |
-| `window-move-to-workspace <name> [--create] \| --index <1-64> [--output <output>]`        | Move the focused window to the selected workspace          |
+| `window-move-to-workspace (<name> [--create] \| --index <1-64> [--output <output>]) [--window <window-id>]` | Move the specified or focused window and follow it |
 | `window-move-to-workspace-next`                                                           | Move the focused window to the next workspace              |
 | `window-move-to-workspace-previous`                                                       | Move the focused window to the previous workspace          |
-| `window-move-to-workspace-silent <name> [--create] \| --index <1-64> [--output <output>]` | Move the focused window to the selected workspace silently |
+| `window-move-to-workspace-silent (<name> [--create] \| --index <1-64> [--output <output>]) [--window <window-id>]` | Move the specified or focused window without following it |
 | `window-move-to-workspace-silent-next`                                                    | Move the focused window to the next workspace silently     |
 | `window-move-to-workspace-silent-previous`                                                | Move the focused window to the previous workspace silently |
 | `workspace-arrange <scrolling\|dwindle\|master>`                                          | Arrange stacking windows with a temporary layout           |

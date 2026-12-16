@@ -24,7 +24,9 @@ namespace umbriel {
 
   // Move `view` to `target` (possibly on another output), activate the target workspace, and focus the view. Floats
   // land proportionally via their remembered usable-area fraction. With `follow` clear the window lands on `target`
-  // while the seat stays on the source workspace and the cursor stays where it was.
-  void moveViewToWorkspace(Server& server, View& view, Workspace& target, bool follow = true);
+  // without moving the cursor. Silent moves normally refocus the source; clear `refocusSource` when moving a
+  // background window so the seat stays with its current owner.
+  void
+  moveViewToWorkspace(Server& server, View& view, Workspace& target, bool follow = true, bool refocusSource = true);
 
 } // namespace umbriel

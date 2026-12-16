@@ -297,6 +297,16 @@ namespace umbriel {
                                                                                 : std::nullopt;
         return workspace ? std::make_optional<KeybindPayload>(std::move(*workspace)) : std::nullopt;
       }
+      case ActionArgKind::WindowWorkspaceDestination: {
+        if (!fields.only({"workspace", "output", "create", "window"})) {
+          return std::nullopt;
+        }
+        auto workspace = workspacePayload(fields, true, false);
+        if (!workspace || !fields.string("window", false, workspace->windowId)) {
+          return std::nullopt;
+        }
+        return std::move(*workspace);
+      }
       case ActionArgKind::WorkspaceDestination: {
         auto workspace =
             fields.only({"workspace", "output", "create"}) ? workspacePayload(fields, true, false) : std::nullopt;
@@ -544,6 +554,7 @@ namespace umbriel {
             request[spec->argKind == ActionArgKind::FractionDelta ? "delta" : "fraction"] = arg.fraction;
           } else if constexpr (std::is_same_v<Arg, WorkspaceArg>) {
             putWorkspace(request, arg);
+            putIfSet(request, "window", arg.windowId);
           } else if constexpr (std::is_same_v<Arg, WorkspaceMoveToOutputArg>) {
             request["destination"] = arg.destination;
             if (arg.workspace) {

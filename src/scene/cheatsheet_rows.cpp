@@ -257,6 +257,7 @@ namespace {
       case umbriel::ActionArgKind::Workspace:
       case umbriel::ActionArgKind::WorkspaceSwitch:
       case umbriel::ActionArgKind::WorkspaceDestination:
+      case umbriel::ActionArgKind::WindowWorkspaceDestination:
         if (const auto* workspace = umbriel::payloadIf<umbriel::WorkspaceArg>(bind)) {
           std::string label = name + " " + workspaceReferenceLabel(workspace->reference);
           if (!workspace->output.empty()) {
@@ -268,6 +269,7 @@ namespace {
           if (workspace->pull) {
             label += " --pull";
           }
+          appendFlag(label, "window", workspace->windowId);
           return label;
         }
         return name;

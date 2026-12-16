@@ -248,7 +248,7 @@ namespace umbriel {
 
   } // namespace
 
-  void moveViewToWorkspace(Server& server, View& view, Workspace& target, bool follow) {
+  void moveViewToWorkspace(Server& server, View& view, Workspace& target, bool follow, bool refocusSource) {
     Workspace* source = view.workspace();
     const bool workspaceChanged = source != &target;
     ScratchpadManager* scratchpad = server.scratchpadManager();
@@ -302,7 +302,7 @@ namespace umbriel {
       // Detaching the view already handed the source workspace's focus to a replacement, so the seat only follows
       // that replacement; a source left empty clears the keyboard focus, the way an empty workspace does elsewhere.
       // The cursor deliberately stays put: nothing travelled with the window.
-      if (workspaceChanged) {
+      if (workspaceChanged && refocusSource) {
         server.refocus(sourceOutput);
       }
       return;
@@ -1682,6 +1682,7 @@ namespace umbriel {
     }
 
     // Workspaces
+    // Resolve workspace selectors for switches and transfers, validating explicit sources before creating a target.
     bool actionWorkspace(Server& server, const Keybind& bind, std::string* error) {
       const auto* selector = payloadIf<WorkspaceArg>(bind);
       if (selector == nullptr) {
@@ -1689,12 +1690,27 @@ namespace umbriel {
       }
       if (bind.action == KeybindAction::WindowMoveToWorkspace
           || bind.action == KeybindAction::WindowMoveToWorkspaceSilent) {
-        View* view = placementTarget(server, {}, FocusSource::Scratchpad).value_or(nullptr);
-        if (view == nullptr && scratchpadHoldsFocus(server)) {
-          return true;
-        }
         const bool follow = bind.action == KeybindAction::WindowMoveToWorkspace;
-        if (view == nullptr) {
+        const bool explicitWindow = !selector->windowId.empty();
+        const auto source = placementTarget(server, selector->windowId, FocusSource::Scratchpad);
+        if (!source) {
+          return reject(error, source.error());
+        }
+        View* view = *source;
+        if (explicitWindow) {
+          // Pinned windows follow their output, and scratchpads own their own placement.
+          if (view == nullptr
+              || !view->mapped()
+              || view->minimized()
+              || view->pinned()
+              || view->workspace() == nullptr
+              || view->workspace()->scratchpad()) {
+            return reject(error, "window cannot be moved to a workspace");
+          }
+        } else if (view == nullptr) {
+          if (scratchpadHoldsFocus(server)) {
+            return true;
+          }
           view = placementTarget(server, {}, FocusSource::Recent).value_or(nullptr);
         }
         if (view == nullptr && !follow) {
@@ -1706,7 +1722,12 @@ namespace umbriel {
           return reject(error, target.error());
         }
         if (view != nullptr) {
-          moveViewToWorkspace(server, *view, **target, follow);
+          if (explicitWindow && view->workspace() == *target) {
+            return true;
+          }
+          View* focused = seatFocusedWindow(server);
+          const bool refocusSource = !explicitWindow || (focused != nullptr && focused->placementRoot() == view);
+          moveViewToWorkspace(server, *view, **target, follow, refocusSource);
           return true;
         }
         WorkspaceGroup* group = (*target)->group();
