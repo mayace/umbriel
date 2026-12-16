@@ -8,6 +8,7 @@ extern "C" {
 #include "config/resolve.h"
 #include "core/dirty.h"
 #include "core/log.h"
+#include "input/drag_focus.h"
 #include "input/seat.h"
 #include "output/output.h"
 #include "overview/overview.h"
@@ -333,6 +334,7 @@ namespace umbriel {
     self->m_popupTree = nullptr;
   }
 
+  // Transfer keyboard focus from the current view to this layer.
   void LayerSurface::focus() {
     if (m_server->sessionLocked() || !acceptsKeyboard()) {
       return;
@@ -350,12 +352,7 @@ namespace umbriel {
       return;
     }
 
-    // End any keyboard grab (e.g. xdg_popup) that would intercept the enter and block focus from reaching this layer
-    // surface. Pointer/touch grabs remain intact so the popup stays visually mapped.
-    wlr_seat_keyboard_end_grab(seat);
-
-    // Give the layer seat keyboard focus so clients (e.g. Noctalia) receive Escape.
-    m_server->keyboards().notifyEnter(surface);
+    enterLayerPreservingDrag(m_server->keyboards(), seat, surface);
     m_server->refreshOutputPolicies();
   }
 
