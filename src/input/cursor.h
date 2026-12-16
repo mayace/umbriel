@@ -35,6 +35,8 @@ namespace umbriel {
   class Workspace;
   struct Keybind;
   struct ResizeGrab;
+  struct SceneHit;
+  struct SsdFrameHit;
 
   class Cursor {
     struct PassthroughGrab {};
@@ -171,7 +173,7 @@ namespace umbriel {
     bool visible() const { return !m_cursorHidden; }
     // Re-sends the pointer to the cursor effect after outputs were added, moved or removed. wlr_cursor must have
     // clamped the pointer onto the new layout first.
-    void handleOutputLayoutChange() const;
+    void handleOutputLayoutChange();
     wlr_xcursor_manager* xcursorManager() const { return m_xcursorManager; }
     bool isPassthrough() const;
     bool canCaptureInput() const;
@@ -348,8 +350,10 @@ namespace umbriel {
         uint32_t timeMsec, uint32_t button, wlr_surface* surface, double sx, double sy, View* view, LayerSurface* layer
     );
     void updatePointerOutput(bool allowFocusChange = true);
+    // Refreshes `hit`, when given, if focusing changed the scene under the pointer.
     View* hoverFocus(
-        View* view, wlr_surface** surface, double* sx, double* sy, LayerSurface** layer, double oldX, double oldY
+        View* view, wlr_surface** surface, double* sx, double* sy, LayerSurface** layer, double oldX, double oldY,
+        SceneHit* hit = nullptr
     );
     // Whether focus stays put while the pointer rests over `view`: a confinement the keyboard escaped, or a parent of
     // the focused transient (except after an explicit strip scroll revealed the parent).
@@ -415,7 +419,8 @@ namespace umbriel {
     // A Mod+right click that resized nothing still reveals the focused tile,
     // since a grab focus skips the reveal.
     void revealClickedTile(View* view);
-    void updateInteractiveCursor(View* under);
+    // `frameHit`, when given, is the title bar or border under the pointer, already resolved against the current scene.
+    void updateInteractiveCursor(View* under, const std::optional<SsdFrameHit>* frameHit = nullptr);
     void setCompositorCursor(const char* name);
     void restoreClientCursor();
     // True while a client owns an implicit pointer grab, which pins focus.
@@ -540,6 +545,7 @@ namespace umbriel {
     wl_event_source* m_sceneRefocusIdle = nullptr;
     bool m_compositorOwnsCursor = false;
     bool m_cursorHidden = false;
+    bool m_placedOnOutput = false;
     std::string m_compositorCursorName;
     // What the focused client last asked the cursor to be, replayed when a
     // compositor override ends. Wayland scopes a cursor to the pointer focus,
