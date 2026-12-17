@@ -6088,6 +6088,29 @@ UMBRIEL_TEST(wideScrollingExtentsLoadUpToTheWideCeiling) {
   CHECK(store.config().windowRules[0].defaultScrollingExtent.value_or(0.0) == 1.5);
 }
 
+UMBRIEL_TEST(layerFocusOnEnableIsOptInAndOverridable) {
+  const TempConfig file;
+  file.write(R"(
+[[layer_rule]]
+match.namespace = "^launcher$"
+focus_on_enable = true
+[[layer_rule]]
+match.layer = "top"
+focus_on_enable = false
+)");
+  auto& store = umbriel::configStore();
+  store.setRootPath(file.path(), true);
+  CHECK(store.reload().success);
+  CHECK(store.diagnostics().empty());
+  using Layer = umbriel::LayerShellLayer;
+  CHECK(umbriel::resolveLayerRules(store.config(), "launcher", Layer::Bottom, 0).focusOnEnable == true);
+  CHECK(umbriel::resolveLayerRules(store.config(), "launcher", Layer::Top, 0).focusOnEnable == false);
+  CHECK(!umbriel::resolveLayerRules(store.config(), "other", Layer::Bottom, 0).focusOnEnable.has_value());
+  auto changed = store.config().layerRules.at(0);
+  changed.focusOnEnable = false;
+  CHECK(changed != store.config().layerRules.at(0));
+}
+
 UMBRIEL_TEST(dimBehindRulesMergeAndValidate) {
   const TempConfig file;
   file.write(R"(

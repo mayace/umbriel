@@ -642,6 +642,9 @@ namespace umbriel {
       if (rule.matchAtStartup && *rule.matchAtStartup != (uptimeMs < kStartupRuleDurationMs)) {
         continue;
       }
+      if (rule.focusOnEnable) {
+        resolved.focusOnEnable = rule.focusOnEnable;
+      }
       if (rule.dimBehind) {
         resolved.dimBehind = rule.dimBehind;
       }

@@ -440,19 +440,28 @@ namespace umbriel {
     );
   }
 
-  void LayerSurface::applyConfig() {
+  // Policy changes update subscribers, but never count as a new keyboard request.
+  void LayerSurface::refreshRules() {
+    const bool previous = focusOnEnable();
     m_rule = resolveLayerRules(
         config(), ruleText(m_layerSurface->namespace_), layerOf(m_layerSurface->current.layer), m_server->uptimeMs()
     );
+    if (m_mapped && previous != focusOnEnable()) {
+      m_server->scheduleIpcLayersEvent();
+    }
+  }
+
+  // Refresh a mapped layer after a configuration reload.
+  void LayerSurface::applyConfig() {
+    refreshRules();
     updateDimBehind();
     updateCaptureProtection();
     updateBlur();
   }
 
+  // Re-evaluate time-limited rules when the startup period ends.
   void LayerSurface::refreshStartupRuleEffects() {
-    m_rule = resolveLayerRules(
-        config(), ruleText(m_layerSurface->namespace_), layerOf(m_layerSurface->current.layer), m_server->uptimeMs()
-    );
+    refreshRules();
     updateCaptureProtection();
     if (m_mapped) {
       updateBlur();
@@ -489,13 +498,14 @@ namespace umbriel {
     self->handleNewPopup(data);
   }
 
+  // Initialize the baseline for later input changes without changing map-time focus policy.
   void LayerSurface::handleMap() {
     // Reloads skip unmapped surfaces, and the layer can change before the first commit.
-    m_rule = resolveLayerRules(
-        config(), ruleText(m_layerSurface->namespace_), layerOf(m_layerSurface->current.layer), m_server->uptimeMs()
-    );
+    refreshRules();
     updateCaptureProtection();
     m_mapped = true;
+    m_keyboardWasDisabled =
+        m_layerSurface->current.keyboard_interactive == ZWLR_LAYER_SURFACE_V1_KEYBOARD_INTERACTIVITY_NONE;
     syncPopupTree();
     m_server->scheduleIpcLayersEvent();
     m_server->updateIdleInhibit();
@@ -567,6 +577,28 @@ namespace umbriel {
     }
   }
 
+  // A persistent on-demand layer can claim an idle seat, but never displace another focus owner or grab.
+  bool LayerSurface::canFocusOnEnable() const {
+    if (!focusOnEnable()
+        || !m_keyboardWasDisabled
+        || !acceptsKeyboard()
+        || m_layerSurface->current.keyboard_interactive != ZWLR_LAYER_SURFACE_V1_KEYBOARD_INTERACTIVITY_ON_DEMAND) {
+      return false;
+    }
+    const auto* overview = m_server->overview();
+    auto* seat = m_server->seat()->wlr();
+    // focusedOutput() is null on an idle seat. Use the same output as the workspace IPC snapshot.
+    return seat->keyboard_state.focused_surface == nullptr
+        && !wlr_seat_keyboard_has_grab(seat)
+        && seat->drag == nullptr
+        && !m_server->sessionLocked()
+        && (!overview || !overview->active())
+        && m_server->exclusiveKeyboardLayer() == nullptr
+        && output() != nullptr
+        && output() == m_server->outputFromWlr(m_server->preferredOutput());
+  }
+
+  // Apply committed layer state without treating ordinary redraws as focus requests.
   void LayerSurface::handleCommit() {
     updateBlur();
     if (m_layerSurface->initial_commit) {
@@ -580,9 +612,7 @@ namespace umbriel {
     }
 
     if ((m_layerSurface->current.committed & WLR_LAYER_SURFACE_V1_STATE_LAYER) != 0) {
-      m_rule = resolveLayerRules(
-          config(), ruleText(m_layerSurface->namespace_), layerOf(m_layerSurface->current.layer), m_server->uptimeMs()
-      );
+      refreshRules();
       updateCaptureProtection();
       updateBlur();
       reparentToLayer(m_layerSurface->current.layer);
@@ -592,7 +622,10 @@ namespace umbriel {
     if ((m_layerSurface->current.committed
          & (WLR_LAYER_SURFACE_V1_STATE_KEYBOARD_INTERACTIVITY | WLR_LAYER_SURFACE_V1_STATE_LAYER))
         != 0) {
-      if (exclusiveKeyboard()) {
+      const bool takeFocus = exclusiveKeyboard() || canFocusOnEnable();
+      m_keyboardWasDisabled =
+          m_layerSurface->current.keyboard_interactive == ZWLR_LAYER_SURFACE_V1_KEYBOARD_INTERACTIVITY_NONE;
+      if (takeFocus) {
         focus();
       } else if (hasKeyboardFocus() && !acceptsKeyboard()) {
         m_server->refocus();

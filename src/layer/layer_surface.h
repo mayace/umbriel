@@ -33,6 +33,7 @@ namespace umbriel {
     wlr_scene_layer_surface_v1* scene() const { return m_scene; }
     bool mapped() const { return m_mapped; }
     bool arrangingOut() const { return m_arrangingOut; }
+    bool focusOnEnable() const { return m_rule.focusOnEnable.value_or(false); }
     bool exclusiveKeyboard() const;
     bool acceptsKeyboard() const;
     bool hasKeyboardFocus() const;
@@ -69,6 +70,7 @@ namespace umbriel {
     void handleMap();
     void handleUnmap();
     void handleCommit();
+    bool canFocusOnEnable() const;
     void handleDestroy();
     void handleNewPopup(void* data);
     void reparentToLayer(uint32_t layer);
@@ -78,6 +80,7 @@ namespace umbriel {
     void updateBlur();
     void updateCaptureProtection();
     void applyConfig();
+    void refreshRules();
     void refreshStartupRuleEffects();
     void applyFadeAlpha();
     void beginCloseAnimation(wlr_scene_tree* tree);
@@ -90,6 +93,7 @@ namespace umbriel {
     ResolvedLayerRule m_rule;
     AnimatedValue m_fade{1.0};
     bool m_mapped = false;
+    bool m_keyboardWasDisabled = false;
     bool m_arrangingOut = false;
 
     wl_listener m_map{};

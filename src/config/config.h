@@ -847,6 +847,7 @@ namespace umbriel {
     std::optional<double> ignoreAlpha;
     std::optional<bool> optimized;
     std::optional<bool> blockCapture;
+    std::optional<bool> focusOnEnable;
 
     // See WindowRule: the regexes are derived from the patterns.
     bool operator==(const LayerRule& other) const {
@@ -858,7 +859,8 @@ namespace umbriel {
           && dimBehind == other.dimBehind
           && ignoreAlpha == other.ignoreAlpha
           && optimized == other.optimized
-          && blockCapture == other.blockCapture;
+          && blockCapture == other.blockCapture
+          && focusOnEnable == other.focusOnEnable;
     }
   };
 
@@ -869,6 +871,7 @@ namespace umbriel {
     std::optional<double> ignoreAlpha;
     std::optional<bool> optimized;
     std::optional<bool> blockCapture;
+    std::optional<bool> focusOnEnable;
     bool operator==(const ResolvedLayerRule&) const = default;
   };
 

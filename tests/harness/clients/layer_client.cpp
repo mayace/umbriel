@@ -6,7 +6,8 @@
 // `popup-on-release` batches the release until the pointer frame and anchors its menu at the last valid position.
 // `popup-color=<ARGB>` paints that menu in a premultiplied colour, so a translucent menu can show what lies below it.
 // LAYER_CONTROL enables stdin commands: frames LABEL COUNT, color LABEL AARRGGBB, child-color LABEL AARRGGBB,
-// child-move LABEL X Y, and margins LABEL TOP RIGHT BOTTOM LEFT. Each prints done after its frame callbacks arrive.
+// child-move LABEL X Y, keyboard LABEL none|on-demand, and margins LABEL TOP RIGHT BOTTOM LEFT.
+// Each prints done after its frame callbacks arrive.
 // unmap LABEL and map LABEL unmap the surface and map it again; they print nothing.
 // popup-resize LABEL WIDTH HEIGHT overlaps two reposition requests and waits for its own token before redrawing.
 // `commit-on-stdin` prints waiting and holds the initial commit until a line arrives on stdin, so a check can map the
@@ -193,6 +194,7 @@ namespace {
     return positioner;
   }
 
+  // Apply one control command and acknowledge its label after the frame completes.
   void handleCommand(State& state, const std::string& line) {
     std::istringstream command(line);
     std::string action;
@@ -243,6 +245,18 @@ namespace {
       Buffer& previous = child ? state.childBuffer : state.buffer;
       destroyBuffer(previous);
       previous = replacement;
+    } else if (action == "keyboard") {
+      std::string mode;
+      command >> mode;
+      if (mode == "none" || mode == "on-demand") {
+        zwlr_layer_surface_v1_set_keyboard_interactivity(
+            state.layerSurface,
+            mode == "none" ? ZWLR_LAYER_SURFACE_V1_KEYBOARD_INTERACTIVITY_NONE
+                           : ZWLR_LAYER_SURFACE_V1_KEYBOARD_INTERACTIVITY_ON_DEMAND
+        );
+      } else {
+        command.setstate(std::ios::failbit);
+      }
     } else if (action == "child-move") {
       int x = 0;
       int y = 0;

@@ -1197,6 +1197,7 @@ namespace umbriel {
     return nlohmann::json{{"ok", std::move(active)}};
   }
 
+  // Report layer state and the resolved focus policy so clients can detect an enabled rule.
   nlohmann::json IpcCommands::layers(Server& server, IpcArgs /*args*/) {
     nlohmann::json layers = nlohmann::json::array();
     for (const auto& l : server.layerSurfaces()) {
@@ -1213,6 +1214,7 @@ namespace umbriel {
       entry["pid"] = surfaceClientPid(s->surface);
       entry["keyboard_interactivity"] = keyboardInteractivityName(state.keyboard_interactive);
       entry["focused"] = l->hasKeyboardFocus();
+      entry["focus_on_enable"] = l->focusOnEnable();
       entry["exclusive_zone"] = state.exclusive_zone;
       nlohmann::json anchor = nlohmann::json::array();
       for (const auto& [edge, name] : kLayerAnchors) {

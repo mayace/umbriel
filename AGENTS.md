@@ -1,4 +1,6 @@
-# Umbriel — Deck development
+# Umbriel — custom branch
+
+Read [Custom maintenance](docs/design/custom-maintenance.md) before changing custom features or syncing upstream. Update its ownership notes and regression checks when adding a feature. Keep prototype proposals separate from implemented behavior.
 
 ## Before changing Deck
 
