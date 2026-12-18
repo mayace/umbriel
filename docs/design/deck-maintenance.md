@@ -6,20 +6,7 @@
 - `src/overview/deck.cpp` builds the local grid in column order, handles Deck keys and attaches icons. `deck_icons.cpp` resolves non-client icons. Spread owns the live cards and navigation; overview owns the shared rendering and input lifecycle. Deck assigns `keybinds.shortcut_keys` (default `1234567890`) by position in `m_spreadOrder`, not by focus history or global shortcut assignments. Match local chords only after global bindings, using the shared shortcut matcher. Keep filtering and grouping local to the selector. Groups use the first member’s slot; only the expanded app ID survives a grid rebuild, not a list of view pointers. Derive badges and their activation targets from the same displayed order without modifying workspace columns.
 - `src/workspace/deck_motion.cpp` selects the tile before arrange and animates only presentation after placement. Workspace must finish the transition before either view leaves, the workspace deactivates, or the layout changes. Never retain a released view or leave a partial opacity applied.
 
-## Sync checklist
-
-Start on `deck-layout` with a clean working tree and committed Deck changes. Keep `main` free of Deck commits. Check both sides since their common ancestor before integrating:
-
-```sh
-git status -sb
-git fetch origin
-git log --oneline HEAD..origin/main
-git diff --stat HEAD...origin/main
-git diff --stat origin/main...HEAD
-git merge-tree --write-tree HEAD origin/main
-```
-
-`merge-tree` previews a merge without touching the working tree or index. Review overlapping changes even if it reports no conflicts, especially focus, scene lifetimes, input dispatch, configuration and build dependencies. When ready, merge `origin/main` into the feature branch with `git merge origin/main`. Resolve conflicts by preserving upstream behavior for other layouts and reconnecting the Deck hooks.
+When following the [fork’s upstream sync checklist](custom-maintenance.md#upstream-sync-checklist), review the Deck hooks above and preserve upstream behavior for other layouts.
 
 ## Regression checks
 

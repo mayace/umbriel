@@ -4,7 +4,7 @@ Read [Custom maintenance](docs/design/custom-maintenance.md) before changing cus
 
 ## Before changing Deck
 
-- Read [Deck maintenance](docs/design/deck-maintenance.md) for code ownership, upstream synchronization and regression checks. See [the user guide](docs/user/layout-deck.md) for current behavior and configuration.
+- Read [Deck maintenance](docs/design/deck-maintenance.md) for Deck code ownership, integration points and regression checks. See [the user guide](docs/user/layout-deck.md) for current behavior and configuration.
 - Before starting a phase, review the [Deck layout plan](docs/design/deck-layout-plan.md). Follow the user's requested scope; don't implement later phases automatically.
 
 ## Keep upstream changes easy to integrate

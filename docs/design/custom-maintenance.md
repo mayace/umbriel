@@ -24,9 +24,26 @@ focus_on_enable = true
 - `src/layer/layer_surface.{h,cpp}` tracks the prior mode. Only a mapped `none` → `on_demand` transition may claim the idle seat on the preferred output. `focusedOutput()` is null on an idle seat. Repeated commits and rule reloads never request focus. Existing owners, keyboard grabs, drags, lock, overview and exclusive layers block acquisition. Map-time policy is unchanged.
 - Dashboard integration still needs Noctalia to select the interactive connector. A two-output headless check using the experimental host verified transfers in both directions and terminal focus recovery. Before deployment, check physical reconnects, lock/unlock, overview and active grabs during transitions.
 
-## Upstream sync and regression checks
+## Upstream sync checklist
 
-Follow the [sync checklist](deck-maintenance.md#sync-checklist). Compare upstream behavior before carrying patches forward. If upstream replaces a feature, verify its callers and tests before removing the local hook. Keep changes to shared input and focus paths independently reviewable.
+Start on `deck-layout` with a clean working tree and all custom changes committed. Keep `main` free of custom commits. Check both sides since their common ancestor before integrating:
+
+```sh
+git status -sb
+git fetch origin
+git log --oneline HEAD..origin/main
+git diff --stat HEAD...origin/main
+git diff --stat origin/main...HEAD
+git merge-tree --write-tree HEAD origin/main
+```
+
+`merge-tree` previews a merge without touching the working tree or index. Review overlapping changes even if it reports no conflicts, especially focus, scene lifetimes, input dispatch, configuration and build dependencies.
+
+Compare upstream behavior before carrying patches forward. If upstream replaces a feature, verify its callers and tests before removing the local hook. Keep changes to shared input and focus paths independently reviewable.
+
+Once approved, run `git merge origin/main` on `deck-layout`. Resolve conflicts using the feature ownership notes above, then run the regression checks below.
+
+## Regression checks
 
 Run the [Deck checks](deck-maintenance.md#regression-checks) for Deck changes. For the other implemented features, run the relevant checks from the repository root:
 
