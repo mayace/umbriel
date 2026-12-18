@@ -1124,6 +1124,7 @@ namespace umbriel {
     }
   }
 
+  // Route scrolling to captures, compositor controls, bindings or the focused client.
   void Cursor::handleAxis(void* data) {
     auto* event = static_cast<wlr_pointer_axis_event*>(data);
     if (InputCapture* capture = m_server->inputCapture(); capture != nullptr && (capture->capabilities() & 2U) != 0) {
@@ -1216,6 +1217,14 @@ namespace umbriel {
     }
 
     const int orientation = isVertical ? 0 : 1;
+    // Explicit wheel bindings take precedence over the optional gap handle.
+    if (!armed
+        && effective == 0
+        && isVertical
+        && config().appearance.navigationHandle
+        && NavigationHandle::scroll(*m_server, event->delta_discrete != 0 ? rawDelta / 120.0 : rawDelta / 15.0)) {
+      return;
+    }
     // An unmodified wheel over a tab bar steps through its tabs.
     if (!armed && effective == 0 && scrollTabBar(event, orientation)) {
       return;
@@ -1290,6 +1299,7 @@ namespace umbriel {
     wlr_seat_pointer_notify_frame(m_server->seat()->wlr());
   }
 
+  // Update interactive grabs and route pointer motion to the current scene target.
   void Cursor::processMotion(uint32_t timeMsec, double oldX, double oldY, bool allowFocusChange) {
     updateHotCorner();
     forwardEffectPointer();
@@ -1403,6 +1413,9 @@ namespace umbriel {
       return;
     }
     updatePointerOutput(allowFocusChange);
+    if (config().appearance.navigationHandle) {
+      NavigationHandle::updateHover(*m_server);
+    }
 
     double sx = 0;
     double sy = 0;
@@ -1821,6 +1834,7 @@ namespace umbriel {
     updateInteractiveCursor(view);
   }
 
+  // Choose the compositor cursor for the current grab or interactive region.
   void Cursor::updateInteractiveCursor(View* under, const std::optional<SsdFrameHit>* frameHit) {
     if (m_server->sessionLocked()) {
       setCompositorCursor(nullptr);
@@ -1859,6 +1873,10 @@ namespace umbriel {
     }
 
     if (!modHeld) {
+      if (config().appearance.navigationHandle && NavigationHandle::target(*m_server)) {
+        setCompositorCursor("pointer");
+        return;
+      }
       if (const auto hit = frameHit != nullptr ? *frameHit : m_server->ssdFrameAt(m_cursor->x, m_cursor->y)) {
         const char* name = "default";
         if (hit->part == SsdFramePart::Resize) {

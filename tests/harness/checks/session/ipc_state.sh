@@ -51,9 +51,10 @@ active=$("$UMBRIEL" windows --json | jq -r '.[] | select(.active) | .id')
 
 await_state windows "
   (.[] | select(.id == \"$child\")
-    | .parent == \"$parent\" and .floating and .column == -1 and .row == -1 and .visible
+    | .parent == \"$parent\" and .floating and .column == -1 and .column_count == 0 and .row == -1 and .visible
       and .output == \"HEADLESS-1\" and (.fullscreen | not) and (.maximized | not) and (.pinned | not))
   and (.[] | select(.id == \"$parent\") | .parent == \"\" and .row == 0)
+  and all(.[] | select(.id != \"$child\"); .column_count == 2)
   and ([.[] | select(.id != \"$child\") | .column] | sort == [0, 1])
 " "the initial windows lack the expected parent, placement, and state"
 await_state workspaces "
@@ -110,11 +111,27 @@ await_state workspaces "
   and ([.[] | select(.focused) | .id] == [\"$first_workspace\"])
 " "returning to the first workspace did not update the previous workspace"
 
-# The scrolling strip is the only layout with columns to report.
+# Internal columns in unordered layouts are not navigation positions.
 action workspace-set-layout dwindle
 await_state workspaces '.[] | select(.focused) | .layout == "dwindle" and .layout_override' \
   "a runtime layout is not reported as an override"
-await_state windows 'all(.[]; .column == -1 and .row == -1)' "dwindle windows report columns"
+await_state windows 'all(.[]; .column == -1 and .column_count == 0 and .row == -1)' "dwindle windows report columns"
+
+# Shells must receive Deck positions even with native feedback disabled, including reorders without a focus change.
+"$UMBRIEL" config set appearance.position_indicator false > /dev/null
+action workspace-set-layout deck
+action column-focus-first
+await_state windows '
+  ([.[] | select(.column_count == 2 and .row == 0) | .column] | sort == [0, 1])
+  and any(.[]; .focused and .column == 0)
+' "Deck did not publish its initial order"
+action window-focus-right
+await_state windows 'any(.[]; .focused and .column == 1)' "Deck focus did not advance"
+selected=$("$UMBRIEL" focused-window --json | jq -er 'select(.column == 1 and .column_count == 2) | .id')
+action window-move-left
+await_state windows "any(.[]; .id == \"$selected\" and .focused and .column == 0 and .column_count == 2)" \
+  "Deck reorder did not update the selected window's position"
+"$UMBRIEL" config unset appearance.position_indicator > /dev/null
 action workspace-set-layout scrolling
 
 # A window that asks for activation but may not take focus is urgent, and so is its workspace.

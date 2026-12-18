@@ -2284,6 +2284,7 @@ namespace umbriel {
     }
   }
 
+  // Flush pending output state and present the scene for this frame.
   void Output::handleFrame() {
     UMBRIEL_ZONE("Output::handleFrame");
     // A failed DRM commit can immediately queue another frame after logind revokes device access. Stop before that
@@ -2299,6 +2300,8 @@ namespace umbriel {
     m_handlingFrame = true;
 
     flushDirty();
+    // Follow the settled workspace order even after a reorder that leaves focus unchanged.
+    m_navigationHandle.sync(*m_server, *this);
     if (m_hasDeferredMode) {
       m_hasDeferredMode = false;
       applyMode(m_deferredWidth, m_deferredHeight, m_deferredRefresh);

@@ -1019,6 +1019,7 @@ core_sources = files(
   'src/scene/tab_label_cache.cpp',
   'src/lock/session_lock.cpp',
   'src/osd/layout_indicator.cpp',
+  'src/osd/navigation_handle.cpp',
   'src/overview/overview.cpp',
   'src/overview/deck.cpp',
   'src/overview/deck_icons.cpp',

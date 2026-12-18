@@ -2,6 +2,7 @@
 
 #include "config/config.h"
 #include "config/keybind_parse.h"
+#include "layout/column_position.h"
 #include "output/output.h"
 #include "scene/color.h"
 #include "scene/text_buffer.h"
@@ -49,15 +50,14 @@ namespace umbriel {
 
   void LayoutIndicator::showPosition(Server& server, const Workspace& workspace, const View& destination) {
     hide();
-    if (workspace.layoutMode() != LayoutMode::Deck && workspace.layoutMode() != LayoutMode::Scrolling) {
+    if (!config().appearance.positionIndicator) {
       return;
     }
     // Deck has one tile per column. Scrolling rows and tabs share their column's position.
     const auto& layout = workspace.layout();
-    const int count = static_cast<int>(layout.columns().size());
-    const int index = layout.columnOf(&destination);
+    const auto [index, count] = columnPosition(layout, layout.columnOf(&destination));
     Output* output = workspace.group() != nullptr ? workspace.group()->output() : nullptr;
-    if (output == nullptr || count < 2 || index < 0 || index >= count) {
+    if (output == nullptr || count < 2) {
       return;
     }
     std::string label = std::format(" {}/{} ", index + 1, count);

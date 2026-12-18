@@ -996,6 +996,9 @@ namespace umbriel {
       int outerBorderWidth = 0;
       int cornerRadius = 10;
       double dragOpacity = 0.75;
+      // Shells can replace navigation feedback without disabling layout change announcements.
+      bool positionIndicator = true;
+      bool navigationHandle = false;
       // Fullscreen windows ignore window rule opacity and draw over the backdrop. When false, a fullscreen window with
       // rule or client transparency shows the desktop instead.
       bool opaqueFullscreen = true;

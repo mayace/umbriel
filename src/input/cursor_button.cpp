@@ -37,6 +37,7 @@ namespace umbriel {
     }
   }
 
+  // Dispatch button pairs while preserving grabs and matching consumed presses with their releases.
   void Cursor::dispatchButton(const void* source, uint32_t timeMsec, uint32_t button, wl_pointer_button_state state) {
     const bool pressed = state == WL_POINTER_BUTTON_STATE_PRESSED;
     if (!pressed && m_clientPointerPress && m_clientPointerPress->button == button) {
@@ -132,6 +133,10 @@ namespace umbriel {
     }
 
     const bool modHeld = (m_server->keyboardModifiers() & m_server->modKey()) != 0;
+    if (button == BTN_LEFT && !modHeld && NavigationHandle::click(*m_server)) {
+      m_swallowedButtons.push_back(button);
+      return;
+    }
     if (pressSsdFrame(timeMsec, button, modHeld, &view)) {
       return;
     }

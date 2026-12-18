@@ -6,7 +6,9 @@ Use this index on `deck-layout`. Keep feature-specific details beside their owne
 
 - **Deck layout, selector and motion:** [Deck maintenance](deck-maintenance.md) owns integration points and regression checks. See the [Deck plan](deck-layout-plan.md) for phase history. For cross-output drops, review `src/workspace/drop_target.h` and `src/input/cursor_grab.cpp` alongside Deck swap behavior.
 - **Layout scope and indicator:** `src/config/keybind_parse.cpp` and `src/server/actions.cpp` handle workspace, output and global choices. `src/osd/layout_indicator.cpp` selects the scope-specific indicator colors. Preserve the default scope when callers omit it.
-- **Workspace position:** `focusWindowFromNavigation` in `src/server/actions.cpp` announces successful navigation, not passive focus changes. `src/osd/layout_indicator.cpp` reads Deck tile or Scrolling column order. `src/server/overlays.h` keeps the position and layout timers independent. Check rapid reversals, single columns, floats and stacked rows; the bottom badge must not intercept clicks.
+- **Workspace position:** `focusWindowFromNavigation` in `src/server/actions.cpp` announces successful navigation, not passive focus changes. `appearance.position_indicator` (default `true`) controls only the native badge in `src/osd/layout_indicator.cpp`. `src/server/overlays.h` keeps the position and layout timers independent. Check rapid reversals, single columns, floats and stacked rows; the bottom badge must not intercept clicks.
+- **Position IPC:** `src/layout/column_position.h` supplies both the badge and `windowEntry` in `src/server/ipc_commands.cpp`. Follow `windows` snapshots by workspace ID and `focused`, not array order. Deck tiles and Scrolling columns use zero-based `column` with `column_count`; rows and tabs share a position. Other windows report `-1` and `0`. Check `session/ipc_state` for focus and reorder events with the badge disabled, and `layout/tabbed_columns` for shared positions.
+- **Native navigation handle:** `appearance.navigation_handle` defaults to `false`. Each output owns a `NavigationHandle` (`src/osd/navigation_handle.cpp`). Refresh after layout in `Output::handleFrame`; preserve binding and grab priority in `src/input/cursor{,_button}.cpp`. Only the 96 × 8 logical pixel bottom-center gap target accepts input, not the expanded label. `overview/navigation_handle` covers opt-in, wheel limits, Deck/Spread selection, fullscreen and gap changes. Check output unplug, lock and hover on desktop.
 - **Layer focus during data drags:** `src/layer/layer_surface.cpp` uses `src/input/drag_focus.h` to preserve the active drag when transferring keyboard focus. Reuse `LayerSurface::focus()` rather than bypassing this path.
 - **Move a window by ID:** `src/server/action_request.cpp`, `src/config/keybind_parse.cpp` and `src/server/actions.cpp` handle `--window` for workspace moves. Keep CLI completion, the cheatsheet and [action signatures](../user/actions.md) aligned. An omitted ID still targets the focused window; an invalid ID must not move it instead.
 
@@ -51,5 +53,6 @@ Run the [Deck checks](deck-maintenance.md#regression-checks) for Deck changes. F
 ```sh
 meson compile -C build-debug
 meson test -C build-debug --print-errorlogs
-tests/harness/check.sh build-debug/umbriel layout/layout_scopes layout/scrolling layout/tabbed_columns overview/spread_keyboard_selection drag/data_drag_layer_focus workspace/window_move_by_id rule/layer_focus_on_enable session/ipc_state
+tests/harness/check.sh build-debug/umbriel layout/layout_scopes layout/scrolling layout/tabbed_columns overview/spread_keyboard_selection overview/navigation_handle \
+  drag/data_drag_layer_focus workspace/window_move_by_id rule/layer_focus_on_enable session/ipc_state
 ```

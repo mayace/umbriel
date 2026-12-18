@@ -203,6 +203,8 @@ namespace umbriel {
           integer("corner_radius", 0, 100, &A::cornerRadius),
           real("drag_opacity", 0.0, 1.0, &A::dragOpacity),
           boolean("prefer_no_csd", &A::preferNoCsd),
+          boolean("position_indicator", &A::positionIndicator),
+          boolean("navigation_handle", &A::navigationHandle),
           boolean("opaque_fullscreen", &A::opaqueFullscreen),
           registry::table("blur", &A::blur, blur),
           registry::table("shadow", &A::shadow, shadow),

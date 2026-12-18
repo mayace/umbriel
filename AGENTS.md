@@ -8,6 +8,8 @@ Read [Custom maintenance](docs/design/custom-maintenance.md) before changing cus
 - Keep authoritative state, ordering, business rules and action execution in Umbriel. Shells should request operations rather than duplicate compositor logic.
 - Reuse existing IPC queries, actions and change notifications before adding new interfaces. Prefer events over polling.
 - Preserve standalone functionality. Keep native feedback lightweight and independently configurable so users can disable it when a shell provides a replacement.
+- For user-facing features, consider an optional native reference implementation to validate functionality and usability before building a richer shell experience. Keep it useful and maintainable as a standalone feature, not a disposable prototype.
+- Reuse existing rendering, input and lifecycle code. Prioritize basic interactions over styling and customization, and avoid new dependencies or duplicate business logic.
 - Leave richer presentation and optional interactions to external shells where practical. Do not require a specific shell such as Noctalia.
 
 ## Before changing Deck

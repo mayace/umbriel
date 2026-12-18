@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/dirty.h"
+#include "osd/navigation_handle.h"
 #include "output/colorimetry.h"
 #include "output/cursor_plane_pace.h"
 #include "output/direct_scanout.h"
@@ -80,6 +81,7 @@ namespace umbriel {
     wlr_box layoutBox() const;
     wlr_box usableArea() const;
     WorkspaceGroup* workspaceGroup() const { return m_workspaceGroup.get(); }
+    NavigationHandle& navigationHandle() { return m_navigationHandle; }
     // True from the moment any view starts entering fullscreen until its client
     // has committed the exit. Output-wide fullscreen policies such as HDR and
     // VRR must cover both transitions.
@@ -324,6 +326,7 @@ namespace umbriel {
     wlr_scene_tree* m_pinnedRoot = nullptr;
     wlr_scene_optimized_blur* m_optimizedBlur = nullptr;
     std::unique_ptr<WorkspaceGroup> m_workspaceGroup;
+    NavigationHandle m_navigationHandle;
     wlr_box m_localUsableArea{};
     wlr_box m_arrangedUsableArea{};
     int m_arrangedLayoutX = 0;

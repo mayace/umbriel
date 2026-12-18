@@ -72,6 +72,8 @@ focused=$("$UMBRIEL" windows --json | jq -r '.[] | select(.active) | .title')
 accepts column-toggle-tabbed
 "$UMBRIEL" settle
 wait_for_shown "$focused"
+# Hidden tabs still share one navigation position, not three separate columns.
+"$UMBRIEL" windows --json | jq -e 'all(.[]; .column == 0 and .column_count == 1)' > /dev/null
 tabbed_y=$(field_of tab-a y)
 if (( tabbed_y != stacked_y + RESERVE )); then
   echo "expected the tabs to start $RESERVE pixels below the stacked top $stacked_y, got $tabbed_y"

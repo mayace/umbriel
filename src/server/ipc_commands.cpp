@@ -9,6 +9,7 @@
 #include "input/global_shortcuts_controller.h"
 #include "input/input_capture.h"
 #include "layer/layer_surface.h"
+#include "layout/column_position.h"
 #include "output/identity.h"
 #include "output/output.h"
 #include "scene/effect_registry.h"
@@ -948,7 +949,7 @@ namespace umbriel {
           parent != nullptr && parent->extForeignIdentifier() != nullptr ? parent->extForeignIdentifier() : "";
       // Membership of a tab group, the tab's place among its tabs, and whether the group shows another tab.
       int tabIndex = -1;
-      int column = -1;
+      ColumnPosition position;
       int row = -1;
       if (const Workspace* home = view.workspace()) {
         const Layout& layout = home->layout();
@@ -958,13 +959,13 @@ namespace umbriel {
         if (group != nullptr) {
           tabIndex = layout.rowOf(&view) - static_cast<int>(group->first);
         }
-        // Only the scrolling strip has an order of columns and rows that holds still for clients.
-        if (layoutColumn >= 0 && home->scrollingLayout() != nullptr) {
-          column = layoutColumn;
+        position = columnPosition(layout, layoutColumn);
+        if (position.index >= 0) {
           row = layout.rowOf(&view);
         }
       }
-      entry["column"] = column;
+      entry["column"] = position.index;
+      entry["column_count"] = position.count;
       entry["row"] = row;
       entry["tabbed"] = tabIndex >= 0;
       entry["tab_index"] = tabIndex;
