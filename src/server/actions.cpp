@@ -833,15 +833,20 @@ namespace umbriel {
       }
     }
 
+    // Apply explicit window navigation without triggering position feedback for passive focus changes.
     void focusWindowFromNavigation(Server& server, View* view) {
       if (view == nullptr) {
         return;
       }
+      const bool changing = seatFocusedWindow(server) != view;
       // A focus binding reaching a tile under a fullscreen tile shows it.
       if (Workspace* workspace = view->workspace()) {
         workspace->endFullscreenOver(*view);
       }
       server.focusView(view, FocusReason::Directional);
+      if (changing && seatFocusedWindow(server) == view && view->workspace() != nullptr) {
+        server.overlays().positionIndicator().showPosition(server, *view->workspace(), *view);
+      }
       maybeWarpCursorToWindow(server, view);
     }
 

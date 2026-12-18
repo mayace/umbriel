@@ -39,6 +39,7 @@ namespace umbriel {
     // Hides the cheatsheet and the confirmation when the session locks.
     void hideForLock();
     LayoutIndicator& layoutIndicator() { return m_layoutIndicator; }
+    LayoutIndicator& positionIndicator() { return m_positionIndicator; }
     bool cheatsheetVisible() const;
     bool confirmationVisible() const;
     // Whether the confirmation or the cheatsheet is up.
@@ -52,6 +53,7 @@ namespace umbriel {
   private:
     Server& m_server;
     LayoutIndicator m_layoutIndicator;
+    LayoutIndicator m_positionIndicator; // Navigation must not cancel a layout change badge.
     wlr_scene_tree* m_cheatsheetTree;
     wlr_scene_tree* m_bannerTree;
     wlr_scene_tree* m_confirmationTree;

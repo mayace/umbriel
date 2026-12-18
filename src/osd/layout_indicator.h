@@ -12,6 +12,7 @@ namespace umbriel {
   class Output;
   class Server;
   class Workspace;
+  class View;
 
   class LayoutIndicator {
   public:
@@ -21,6 +22,8 @@ namespace umbriel {
     LayoutIndicator& operator=(const LayoutIndicator&) = delete;
 
     void show(Server& server, const Workspace& workspace, LayoutScope scope);
+    // Show the destination tile or column of a successful navigation action.
+    void showPosition(Server& server, const Workspace& workspace, const View& destination);
 
   private:
     struct Badge {
@@ -28,7 +31,10 @@ namespace umbriel {
       wl_listener destroy{};
     };
 
-    void addBadge(Output& output, const std::string& markup);
+    enum class Edge { Top, Bottom };
+    // Layout names use the top edge by default; navigation feedback uses the bottom.
+    void addBadge(Output& output, const std::string& markup, Edge edge = Edge::Top);
+    void scheduleFade(Server& server);
     void hide();
     static void onDestroy(wl_listener* listener, void* data);
     static int onTimer(void* data);

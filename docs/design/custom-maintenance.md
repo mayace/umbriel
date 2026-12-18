@@ -6,6 +6,7 @@ Use this index on `deck-layout`. Keep feature-specific details beside their owne
 
 - **Deck layout, selector and motion:** [Deck maintenance](deck-maintenance.md) owns integration points and regression checks. See the [Deck plan](deck-layout-plan.md) for phase history. For cross-output drops, review `src/workspace/drop_target.h` and `src/input/cursor_grab.cpp` alongside Deck swap behavior.
 - **Layout scope and indicator:** `src/config/keybind_parse.cpp` and `src/server/actions.cpp` handle workspace, output and global choices. `src/osd/layout_indicator.cpp` selects the scope-specific indicator colors. Preserve the default scope when callers omit it.
+- **Workspace position:** `focusWindowFromNavigation` in `src/server/actions.cpp` announces successful navigation, not passive focus changes. `src/osd/layout_indicator.cpp` reads Deck tile or Scrolling column order. `src/server/overlays.h` keeps the position and layout timers independent. Check rapid reversals, single columns, floats and stacked rows; the bottom badge must not intercept clicks.
 - **Layer focus during data drags:** `src/layer/layer_surface.cpp` uses `src/input/drag_focus.h` to preserve the active drag when transferring keyboard focus. Reuse `LayerSurface::focus()` rather than bypassing this path.
 - **Move a window by ID:** `src/server/action_request.cpp`, `src/config/keybind_parse.cpp` and `src/server/actions.cpp` handle `--window` for workspace moves. Keep CLI completion, the cheatsheet and [action signatures](../user/actions.md) aligned. An omitted ID still targets the focused window; an invalid ID must not move it instead.
 
@@ -50,5 +51,5 @@ Run the [Deck checks](deck-maintenance.md#regression-checks) for Deck changes. F
 ```sh
 meson compile -C build-debug
 meson test -C build-debug --print-errorlogs
-tests/harness/check.sh build-debug/umbriel layout/layout_scopes drag/data_drag_layer_focus workspace/window_move_by_id rule/layer_focus_on_enable session/ipc_state
+tests/harness/check.sh build-debug/umbriel layout/layout_scopes layout/scrolling layout/tabbed_columns overview/spread_keyboard_selection drag/data_drag_layer_focus workspace/window_move_by_id rule/layer_focus_on_enable session/ipc_state
 ```

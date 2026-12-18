@@ -19,6 +19,7 @@ namespace umbriel {
 
   LayoutIndicator::~LayoutIndicator() { hide(); }
 
+  // Announce a layout change on the affected output(s).
   void LayoutIndicator::show(Server& server, const Workspace& workspace, LayoutScope scope) {
     hide();
     std::string name(layoutModeName(workspace.layoutMode()));
@@ -43,6 +44,39 @@ namespace umbriel {
     } else if (Output* output = workspace.group() != nullptr ? workspace.group()->output() : server.focusedOutput()) {
       addBadge(*output, markup);
     }
+    scheduleFade(server);
+  }
+
+  void LayoutIndicator::showPosition(Server& server, const Workspace& workspace, const View& destination) {
+    hide();
+    if (workspace.layoutMode() != LayoutMode::Deck && workspace.layoutMode() != LayoutMode::Scrolling) {
+      return;
+    }
+    // Deck has one tile per column. Scrolling rows and tabs share their column's position.
+    const auto& layout = workspace.layout();
+    const int count = static_cast<int>(layout.columns().size());
+    const int index = layout.columnOf(&destination);
+    Output* output = workspace.group() != nullptr ? workspace.group()->output() : nullptr;
+    if (output == nullptr || count < 2 || index < 0 || index >= count) {
+      return;
+    }
+    std::string label = std::format(" {}/{} ", index + 1, count);
+    // Keep the number readable on narrow outputs and long strips.
+    if (count <= 10 && output->usableArea().width >= 400) {
+      label += " ";
+      for (int i = 0; i < count; ++i) {
+        label += i == index ? "●" : "○";
+      }
+      label += " ";
+    }
+    const auto markup =
+        std::format("<span foreground='{}' weight='bold'>{}</span>", rgbaHex(config().colors.overview.badge), label);
+    addBadge(*output, markup, Edge::Bottom);
+    scheduleFade(server);
+  }
+
+  // Start the shared hold and fade lifecycle only after a badge was created.
+  void LayoutIndicator::scheduleFade(Server& server) {
     if (m_badges.empty()) {
       return;
     }
@@ -53,7 +87,7 @@ namespace umbriel {
     }
   }
 
-  void LayoutIndicator::addBadge(Output& output, const std::string& markup) {
+  void LayoutIndicator::addBadge(Output& output, const std::string& markup, Edge edge) {
     if (!output.wlr()->enabled) {
       return;
     }
@@ -67,7 +101,7 @@ namespace umbriel {
     const auto bg = keycapBackgroundColor(colors.background, colors.overview.badge);
     const auto rendered = renderTextBuffer({
         .markup = markup,
-        .font = "monospace 19",
+        .font = edge == Edge::Bottom ? "monospace 13" : "monospace 19",
         .maxWidth = area.width,
         .padding = 0,
         .scale = std::max(1.0, std::ceil(static_cast<double>(output.wlr()->scale))),
@@ -91,8 +125,9 @@ namespace umbriel {
     wl_signal_add(&buffer->node.events.destroy, &badge.destroy);
     buffer->point_accepts_input = [](wlr_scene_buffer*, double*, double*) { return false; };
     wlr_scene_buffer_set_dest_size(buffer, rendered.logicalWidth, rendered.logicalHeight);
+    const int y = edge == Edge::Bottom ? std::max(0, area.height - rendered.logicalHeight - 16) : 16;
     wlr_scene_node_set_position(
-        &buffer->node, area.x - box.x + (area.width - rendered.logicalWidth) / 2, area.y - box.y + 16
+        &buffer->node, area.x - box.x + (area.width - rendered.logicalWidth) / 2, area.y - box.y + y
     );
   }
 

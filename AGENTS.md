@@ -2,6 +2,14 @@
 
 Read [Custom maintenance](docs/design/custom-maintenance.md) before changing custom features or syncing upstream. Update its ownership notes and regression checks when adding a feature. Keep prototype proposals separate from implemented behavior.
 
+## Compositor and shell responsibilities
+
+- Prefer a hybrid approach for new custom features when it helps. Keep features entirely in Umbriel when that is simpler and sufficient.
+- Keep authoritative state, ordering, business rules and action execution in Umbriel. Shells should request operations rather than duplicate compositor logic.
+- Reuse existing IPC queries, actions and change notifications before adding new interfaces. Prefer events over polling.
+- Preserve standalone functionality. Keep native feedback lightweight and independently configurable so users can disable it when a shell provides a replacement.
+- Leave richer presentation and optional interactions to external shells where practical. Do not require a specific shell such as Noctalia.
+
 ## Before changing Deck
 
 - Read [Deck maintenance](docs/design/deck-maintenance.md) for Deck code ownership, integration points and regression checks. See [the user guide](docs/user/layout-deck.md) for current behavior and configuration.
